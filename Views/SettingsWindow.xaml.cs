@@ -37,8 +37,11 @@ namespace StarStage.Views
 
             tbLotteryExe.Text = D.LotteryExePath ?? "";
             tbLotteryMusicDir.Text = D.LotteryMusicDir ?? "";
-            tbStartKey.Text = D.LotteryStartKey ?? "F5";
-            tbStopKey.Text = D.LotteryStopKey ?? "F6";
+            // 旧默认 F5/F6 与本程序热键冲突（F5 保存工程 / F6 暖场模式），统一迁移到 F10/F11
+            if (D.LotteryStartKey == "F5") D.LotteryStartKey = "F10";
+            if (D.LotteryStopKey == "F6") D.LotteryStopKey = "F11";
+            tbStartKey.Text = D.LotteryStartKey ?? "F10";
+            tbStopKey.Text = D.LotteryStopKey ?? "F11";
             tbPlayerExe.Text = D.PlayerExePath ?? "";
             tbPptPath.Text = D.DefaultPptPath ?? "";
             tbCaptureTitle.Text = D.CaptureTitleKeyword ?? "PowerPoint";
