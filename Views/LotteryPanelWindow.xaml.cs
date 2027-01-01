@@ -181,16 +181,16 @@ namespace StarStage.Views
 
         private void btnClose_Click(object sender, RoutedEventArgs e) => Close();
 
-        // ===== 投屏到大屏（只投滚动界面：纯黑「抽奖大屏」窗口） =====
+        // ===== 投屏到大屏（免窗口：离屏渲染大屏画面直接进投屏管线） =====
         private void btnCast_Click(object sender, RoutedEventArgs e)
         {
             if (!_casting)
             {
-                if (_bigScreen == null || !_bigScreen.IsLoaded)
+                if (_bigScreen == null)
                     _bigScreen = new Views.LotteryBigScreenWindow();
                 _bigScreen.Reset();
-                _bigScreen.Show();
-                VideoBus.Instance.StartCapture("抽奖大屏");
+                _bigScreen.PrepareOffscreenRender();   // 不 Show，不弹窗口
+                VideoBus.Instance.StartFrameCapture(() => _bigScreen.RenderFrame());
                 _casting = true;
                 btnCast.Content = "投屏中 · 点击停止";
                 btnCast.Style = (Style)FindResource("AccentButton");
@@ -207,7 +207,7 @@ namespace StarStage.Views
         protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
         {
             if (_casting) VideoBus.Instance.StopCapture();
-            _bigScreen?.Close();
+            if (_bigScreen != null && _bigScreen.IsLoaded) _bigScreen.Close();
             base.OnClosing(e);
         }
 
