@@ -968,16 +968,23 @@ namespace StarStage
         {
             try
             {
+                const int SfxPresetVersionCurrent = 2; // v1.7.1：内置音效升级为真实录音
                 string dir = Path.Combine(AppContext.BaseDirectory, "Data", "Sfx");
                 Directory.CreateDirectory(dir);
                 string[] names = { "开场提示音", "结束退场提示音", "领导入场", "领导上台", "门铃", "笑声", "掌声", "欢呼声", "倒计时提示", "鼓点咚" };
+                bool upgrade = D.SfxPresetVersion < SfxPresetVersionCurrent;
                 foreach (var n in names)
                 {
                     string path = Path.Combine(dir, n + ".wav");
-                    if (File.Exists(path)) continue;
+                    if (File.Exists(path) && !upgrade) continue;
                     var src = Application.GetResourceStream(new Uri($"pack://application:,,,/Resources/Sfx/{n}.wav"));
                     using (var fs = new FileStream(path, FileMode.Create))
                         src.Stream.CopyTo(fs);
+                }
+                if (upgrade)
+                {
+                    D.SfxPresetVersion = SfxPresetVersionCurrent;
+                    WorkspaceStore.Instance.Save();
                 }
                 if (D.SfxPresetAdded) return;
 
