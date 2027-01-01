@@ -44,6 +44,7 @@ namespace StarStage.Views
             tbCaptureTitle.Text = D.CaptureTitleKeyword ?? "PowerPoint";
             tbMasterPath.Text = D.MasterVideoPath ?? "";
             chkMasterAuto.IsChecked = D.MasterAutoSwitch;
+            tbStandbyPath.Text = D.StandbyImagePath ?? "";
             chkSoftwareRender.IsChecked = D.SoftwareRender;
             chkAutoUpdate.IsChecked = D.AutoUpdateCheck;
             tbRemotePort.Text = D.RemotePort.ToString();
@@ -141,6 +142,18 @@ namespace StarStage.Views
 
         private void btnClearMaster_Click(object sender, RoutedEventArgs e) => tbMasterPath.Text = "";
 
+        private void btnBrowseStandby_Click(object sender, RoutedEventArgs e)
+        {
+            var dlg = new OpenFileDialog
+            {
+                Filter = "图片文件|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.webp;*.tif;*.tiff|所有文件|*.*",
+                Title = "选择待机图（开场前 / 间隙显示的画面）"
+            };
+            if (dlg.ShowDialog() == true) tbStandbyPath.Text = dlg.FileName;
+        }
+
+        private void btnClearStandby_Click(object sender, RoutedEventArgs e) => tbStandbyPath.Text = "";
+
         private void btnToggleRemote_Click(object sender, RoutedEventArgs e)
         {
             var svc = RemoteControlService.Instance;
@@ -203,6 +216,7 @@ namespace StarStage.Views
             D.CaptureTitleKeyword = tbCaptureTitle.Text.Trim();
             D.MasterVideoPath = tbMasterPath.Text.Trim();
             D.MasterAutoSwitch = chkMasterAuto.IsChecked == true;
+            D.StandbyImagePath = tbStandbyPath.Text.Trim();
             D.SoftwareRender = chkSoftwareRender.IsChecked == true;
             D.AutoUpdateCheck = chkAutoUpdate.IsChecked == true;
             if (int.TryParse(tbRemotePort.Text, out int port)) D.RemotePort = Math.Max(1024, Math.Min(65535, port));
