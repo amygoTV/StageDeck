@@ -299,5 +299,13 @@ namespace StarStage.Services
             _output?.Show(cue, _transition, _transitionMs, animate, _masterVolume, _audioFollowVideo, _ducked, _duckLevel);
             _outputWindow?.UpdateOverlay(cue);
         }
+
+        /// <summary>素材画面拉伸/画面音量变更后即时应用到正在播出的节目（不重启播放）</summary>
+        public void ApplyProgramStyle(CueItem cue)
+        {
+            if (cue == null) return;
+            _monitor?.ApplyStyle(cue);
+            _output?.ApplyStyle(cue);
+        }
     }
 }
