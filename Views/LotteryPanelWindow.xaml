@@ -64,6 +64,8 @@
                         ToolTip="再来一波彩带氛围特效"/>
                 <Button x:Name="btnResetUsed" Content="重置已抽" Style="{DynamicResource ToolButton}" FontSize="12" Padding="12,8" Margin="8,0,0,0" Click="btnResetUsed_Click"
                         ToolTip="不重复抽取模式下，清空已抽名单重新开始"/>
+                <Button x:Name="btnCast" Content="投屏到大屏" Style="{DynamicResource ToolButton}" FontSize="12" Padding="12,8" Margin="8,0,0,0" Click="btnCast_Click"
+                        ToolTip="打开纯黑「抽奖大屏」窗口（只显示滚动名字/中奖人）并实时投到 PROGRAM 输出，配合主窗 F2 全屏上大屏；大屏窗口也可直接拖到副屏、双击全屏；再点一次停止投屏"/>
                 <Button Content="关闭" Style="{DynamicResource ToolButton}" FontSize="12" Padding="12,8" Margin="8,0,0,0" Click="btnClose_Click"/>
             </WrapPanel>
 
