@@ -239,12 +239,15 @@ button.play{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
 <div class="row">
   <button class="sys" onclick="cmd('blackout')">黑场</button>
   <button class="sys" onclick="cmd('master')">主素材</button>
+  <button class="sys" onclick="cmd('standby')">待机图</button>
+  <button class="sys" onclick="cmd('warmup')">暖场开/停</button>
   <button class="sys" onclick="cmd('pause')">暂停/继续</button>
   <button class="warn" onclick="cmd('stopall')">停止全部</button>
   <button onclick="cmd('prevpage')">◀ 上一页</button>
   <button onclick="cmd('nextpage')">下一页 ▶</button>
   <button class="small" onclick="cmd('ppt_prev')">PPT◀</button>
   <button class="small" onclick="cmd('ppt_next')">PPT▶</button>
+  <button class="small" onclick="cmd('lottery')">抽奖面板</button>
 </div>
 <div class="grid" id="grid"></div>
 <p class="tag" style="margin-top:10px">视频/图片点击直接上屏；音乐/音效点击播放、再点停止。请连同一 WiFi。</p>
