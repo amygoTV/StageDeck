@@ -234,8 +234,7 @@ namespace StarStage.Models
         // 待机图：开场前 / 间隙一键显示的画面（类似倍好用待机图）
         public string StandbyImagePath { get; set; } = "";
 
-        // 暖场片列表：开场前在大屏按顺序循环播放（视频播完自动下一个，图片驻留 N 秒）
-        public List<string> WarmupFiles { get; set; } = new List<string>();
+        // 暖场模式：循环播放当前选中素材页中的视频/图片（图片驻留 N 秒）
         public int WarmupImageSeconds { get; set; } = 10;
 
         // PPT 页记忆：完整文件路径 → 上次放映到的页码，重新放映自动恢复
