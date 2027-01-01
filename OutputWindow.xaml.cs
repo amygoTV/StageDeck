@@ -53,6 +53,36 @@ namespace StarStage
             _countDown = true;
             _remaining = Math.Max(1, d.TimerSeconds);
             UpdateClock();
+
+            // 滚动字幕（v1.9.0）：底部循环滚动；静态字幕条随之上移避让
+            bool tickerOn = d.ShowTicker && !string.IsNullOrWhiteSpace(d.TickerText);
+            tickerHost.Visibility = tickerOn ? Visibility.Visible : Visibility.Collapsed;
+            overlayBar.Margin = tickerOn ? new Thickness(0, 0, 0, 46) : new Thickness(0);
+            if (tickerOn) StartTicker(d.TickerText, Math.Max(5, Math.Min(600, d.TickerSpeedSec)));
+            else StopTicker();
+        }
+
+        private void StartTicker(string text, int seconds)
+        {
+            StopTicker();
+            tickerText.Text = text;
+            try
+            {
+                tickerText.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                double textW = tickerText.DesiredSize.Width;
+                double screenW = ActualWidth > 0 ? ActualWidth : SystemParameters.PrimaryScreenWidth;
+                var anim = new System.Windows.Media.Animation.DoubleAnimation(screenW, -textW, TimeSpan.FromSeconds(seconds))
+                {
+                    RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever
+                };
+                tickerTf.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, anim);
+            }
+            catch { }
+        }
+
+        private void StopTicker()
+        {
+            try { tickerTf.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, null); } catch { }
         }
 
         public void UpdateOverlay(CueItem cue)
