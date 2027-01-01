@@ -238,11 +238,17 @@ namespace StarStage.Models
         public int OutputScreenIndex { get; set; } = 0;
         public bool ShowOverlay { get; set; } = true;
         public string OverlayText { get; set; } = "";
+        public int OverlayFontSize { get; set; } = 26;
+        public string OverlayColor { get; set; } = "#FFFFFF";
+        public int OverlayPosition { get; set; } = 100;
         public bool ShowTimer { get; set; } = false;
         public int TimerSeconds { get; set; } = 300;
         public bool ShowTicker { get; set; } = false;
         public string TickerText { get; set; } = "";
         public int TickerSpeedSec { get; set; } = 15;
+        public int TickerFontSize { get; set; } = 26;
+        public string TickerColor { get; set; } = "#FFFFFF";
+        public int TickerPosition { get; set; } = 100;
 
         // 主素材：节目视频播放完成后自动无缝切到此素材循环播放
         public string MasterVideoPath { get; set; } = "";
