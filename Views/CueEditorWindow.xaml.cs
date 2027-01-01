@@ -34,6 +34,13 @@ namespace StarStage.Views
             cbType.SelectedIndex = (int)source.Type;
             cbAction.SelectedIndex = (int)source.Action;
 
+            cbStretch.ItemsSource = new List<string> { "适应（等比 · 可能留黑边）", "填充（等比裁剪铺满）", "拉伸（满屏 · 可能变形）" };
+            cbStretch.SelectedIndex = source.Stretch == "Fill" ? 2 : source.Stretch == "UniformToFill" ? 1 : 0;
+            sldScreenVol.Value = Math.Max(0, Math.Min(100, source.ScreenVolume));
+            lblScreenVol.Text = ((int)sldScreenVol.Value) + "%";
+            pnlDisplay.Visibility = source.Type == CueType.Video || source.Type == CueType.Image
+                ? Visibility.Visible : Visibility.Collapsed;
+
             tbTitle.Text = source.Title;
             tbFile.Text = source.FilePath ?? "";
             tbColor.Text = source.ColorHex ?? "#000000";
@@ -55,6 +62,14 @@ namespace StarStage.Views
         {
             if (cbType == null || cbAction == null) return;
             if (cbType.SelectedIndex == 5 && cbAction.SelectedIndex == 0) cbAction.SelectedIndex = 1;
+            if (pnlDisplay != null)
+                pnlDisplay.Visibility = cbType.SelectedIndex == 0 || cbType.SelectedIndex == 1
+                    ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void sldScreenVol_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (lblScreenVol != null) lblScreenVol.Text = ((int)sldScreenVol.Value) + "%";
         }
 
         private void btnBrowse_Click(object sender, RoutedEventArgs e)
@@ -118,6 +133,8 @@ namespace StarStage.Views
                 Highlight = chkHighlight.IsChecked == true,
                 HotKey = tbHotKey.Text.Trim().ToUpperInvariant(),
                 Note = tbNote.Text.Trim(),
+                Stretch = new[] { "Uniform", "UniformToFill", "Fill" }[Math.Max(0, Math.Min(2, cbStretch.SelectedIndex))],
+                ScreenVolume = (int)sldScreenVol.Value,
                 ActionTarget = tbTarget.Text.Trim(),
                 ActionParam = tbParam.Text.Trim()
             };
