@@ -1,4 +1,6 @@
 using System;
+using System.Linq;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -6,7 +8,7 @@ using System.Windows.Media.Imaging;
 
 namespace StarStage.Views
 {
-    /// <summary>抽奖大屏：纯黑底只显示滚动名字/中奖人，供投屏或直接拖到副屏显示</summary>
+    /// <summary>抽奖大屏：红金喜庆底只显示滚动名字/中奖人，供投屏或直接拖到副屏显示</summary>
     public partial class LotteryBigScreenWindow : Window
     {
         private bool _fullscreen;
@@ -15,6 +17,41 @@ namespace StarStage.Views
         public LotteryBigScreenWindow()
         {
             InitializeComponent();
+        }
+
+        /// <summary>
+        /// 解析「名字 + 工号」：支持「张三丰 10023」「张三丰-10023」「张三丰（10023）」「张三丰_10023」等格式，
+        /// 工号段需含数字才认定；纯名字原样返回。
+        /// </summary>
+        public static (string Name, string Id) SplitNameId(string raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return (raw ?? "", "");
+            string s = raw.Trim();
+            // 括号工号：张三丰(10023) / 张三丰（10023）
+            var m = Regex.Match(s, @"^(.+?)\s*[（(]([0-9A-Za-z\-]{2,})[）)]$");
+            if (m.Success && m.Groups[2].Value.Any(char.IsDigit))
+                return (m.Groups[1].Value.Trim(), m.Groups[2].Value);
+            // 分隔符工号：张三丰 10023 / 张三丰-10023 / 张三丰_10023 / 张三丰/10023
+            m = Regex.Match(s, @"^(.+?)[\s\-—_/，,、|｜]{1,3}([0-9A-Za-z\-]{2,})$");
+            if (m.Success && m.Groups[2].Value.Any(char.IsDigit))
+                return (m.Groups[1].Value.Trim(), m.Groups[2].Value);
+            return (s, "");
+        }
+
+        private void SetRoll(string display, string rawId)
+        {
+            lblRoll.Text = display;
+            bool hasId = !string.IsNullOrEmpty(rawId);
+            lblRollId.Text = rawId;
+            lblRollId.Visibility = hasId ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        /// <summary>滚动中：显示当前滚到的名字（含工号自动分两行）</summary>
+        public void UpdateRoll(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) { SetRoll("准备开始", ""); return; }
+            var (n, id) = SplitNameId(name);
+            SetRoll(n, id);
         }
 
         /// <summary>
@@ -50,22 +87,17 @@ namespace StarStage.Views
             catch { return null; }
         }
 
-        /// <summary>滚动中：显示当前滚到的名字</summary>
-        public void UpdateRoll(string name)
-        {
-            lblRoll.Text = string.IsNullOrWhiteSpace(name) ? "准备开始" : name;
-        }
-
-        /// <summary>定出中奖人：大字显示中奖名单</summary>
+        /// <summary>定出中奖人：大字显示名字，工号小字在下</summary>
         public void ShowWinner(string winner)
         {
-            lblRoll.Text = winner;
-            lblWinner.Text = "🎉 恭喜中奖：" + winner;
+            var (n, id) = SplitNameId(winner);
+            SetRoll(n, id);
+            lblWinner.Text = "🎉 恭喜中奖：" + n + (id != "" ? "（" + id + "）" : "");
         }
 
         public void Reset()
         {
-            lblRoll.Text = "准备开始";
+            SetRoll("准备开始", "");
             lblWinner.Text = "";
         }
 
