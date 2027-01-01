@@ -39,23 +39,23 @@
             <StackPanel>
                 <Grid>
                     <TextBlock Text="主输出 %" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" VerticalAlignment="Center"/>
-                    <Slider x:Name="sldMaster" Minimum="0" Maximum="100" Margin="62,0,40,0" ValueChanged="sldVol_ValueChanged"/>
-                    <TextBlock x:Name="lblMaster" Width="34" TextAlignment="Right" HorizontalAlignment="Right" Foreground="{DynamicResource Accent}" FontSize="11" VerticalAlignment="Center"/>
+                    <Slider x:Name="sldMaster" Minimum="0" Maximum="100" Margin="62,0,52,0" ValueChanged="sldVol_ValueChanged"/>
+                    <TextBlock x:Name="lblMaster" Width="46" TextAlignment="Right" HorizontalAlignment="Right" Margin="0,0,2,0" Foreground="{DynamicResource Accent}" FontSize="14" FontWeight="Bold" VerticalAlignment="Center"/>
                 </Grid>
                 <Grid Margin="0,7,0,0">
                     <TextBlock Text="背景音乐 %" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" VerticalAlignment="Center"/>
-                    <Slider x:Name="sldMusic" Minimum="0" Maximum="100" Margin="62,0,40,0" ValueChanged="sldVol_ValueChanged"/>
-                    <TextBlock x:Name="lblMusic" Width="34" TextAlignment="Right" HorizontalAlignment="Right" Foreground="{DynamicResource CueAudio}" FontSize="11" VerticalAlignment="Center"/>
+                    <Slider x:Name="sldMusic" Minimum="0" Maximum="100" Margin="62,0,52,0" ValueChanged="sldVol_ValueChanged"/>
+                    <TextBlock x:Name="lblMusic" Width="46" TextAlignment="Right" HorizontalAlignment="Right" Margin="0,0,2,0" Foreground="{DynamicResource CueAudio}" FontSize="14" FontWeight="Bold" VerticalAlignment="Center"/>
                 </Grid>
                 <Grid Margin="0,7,0,0">
                     <TextBlock Text="音效垫 %" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" VerticalAlignment="Center"/>
-                    <Slider x:Name="sldSfx" Minimum="0" Maximum="100" Margin="62,0,40,0" ValueChanged="sldVol_ValueChanged"/>
-                    <TextBlock x:Name="lblSfx" Width="34" TextAlignment="Right" HorizontalAlignment="Right" Foreground="{DynamicResource CueSfx}" FontSize="11" VerticalAlignment="Center"/>
+                    <Slider x:Name="sldSfx" Minimum="0" Maximum="100" Margin="62,0,52,0" ValueChanged="sldVol_ValueChanged"/>
+                    <TextBlock x:Name="lblSfx" Width="46" TextAlignment="Right" HorizontalAlignment="Right" Margin="0,0,2,0" Foreground="{DynamicResource CueSfx}" FontSize="14" FontWeight="Bold" VerticalAlignment="Center"/>
                 </Grid>
                 <Grid Margin="0,7,0,0">
                     <TextBlock Text="视频声音 %" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" VerticalAlignment="Center"/>
-                    <Slider x:Name="sldVideo" Minimum="0" Maximum="100" Margin="62,0,40,0" ValueChanged="sldVol_ValueChanged"/>
-                    <TextBlock x:Name="lblVideo" Width="34" TextAlignment="Right" HorizontalAlignment="Right" Foreground="{DynamicResource TextPrimary}" FontSize="11" VerticalAlignment="Center"/>
+                    <Slider x:Name="sldVideo" Minimum="0" Maximum="100" Margin="62,0,52,0" ValueChanged="sldVol_ValueChanged"/>
+                    <TextBlock x:Name="lblVideo" Width="46" TextAlignment="Right" HorizontalAlignment="Right" Margin="0,0,2,0" Foreground="{DynamicResource TextPrimary}" FontSize="14" FontWeight="Bold" VerticalAlignment="Center"/>
                 </Grid>
             </StackPanel>
         </Border>
