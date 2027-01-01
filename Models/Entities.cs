@@ -240,6 +240,8 @@ namespace StarStage.Models
         public string OverlayText { get; set; } = "";
         public int OverlayFontSize { get; set; } = 26;
         public string OverlayColor { get; set; } = "#FFFFFF";
+        public string OverlayBgColor { get; set; } = "#000000";
+        public int OverlayBgOpacity { get; set; } = 70;
         public int OverlayPosition { get; set; } = 100;
         public bool ShowTimer { get; set; } = false;
         public int TimerSeconds { get; set; } = 300;
@@ -248,6 +250,8 @@ namespace StarStage.Models
         public int TickerSpeedSec { get; set; } = 15;
         public int TickerFontSize { get; set; } = 26;
         public string TickerColor { get; set; } = "#FFFFFF";
+        public string TickerBgColor { get; set; } = "#000000";
+        public int TickerBgOpacity { get; set; } = 70;
         public int TickerPosition { get; set; } = 100;
 
         // 主素材：节目视频播放完成后自动无缝切到此素材循环播放
@@ -291,8 +295,32 @@ namespace StarStage.Models
         public bool ExternalAppAutoCapture { get; set; } = true;
         public bool SoftwareRender { get; set; } = false;
 
+        // 主 KV 单位信息叠加层（主办 / 协办 / 承办 / 自定义，每条独立可调位置、字号、颜色）
+        public bool KvInfoOnlyOnMaster { get; set; } = true;
+        public List<KvInfoItem> KvInfos { get; set; } = KvInfoItem.Defaults();
+
         public List<BoardPage> Pages { get; set; } = new List<BoardPage>();
         public List<SceneProfile> Scenes { get; set; } = new List<SceneProfile>();
+    }
+
+    /// <summary>主 KV 上的自定义信息（主办单位 / 协办单位 / 承办单位等），每条独立设置位置、字号、颜色</summary>
+    public class KvInfoItem
+    {
+        public string Label { get; set; } = "自定义信息";
+        public string Text { get; set; } = "";
+        public bool Enabled { get; set; } = true;
+        public double X { get; set; } = 50;      // 水平中心位置（屏幕宽度百分比 0-100）
+        public double Y { get; set; } = 85;      // 垂直中心位置（屏幕高度百分比 0-100）
+        public int FontSize { get; set; } = 28;
+        public string Color { get; set; } = "#FFFFFF";
+        public bool Bold { get; set; } = false;
+
+        public static List<KvInfoItem> Defaults() => new List<KvInfoItem>
+        {
+            new KvInfoItem { Label = "主办单位", Text = "", X = 50, Y = 74, FontSize = 32, Color = "#FFD700", Bold = true },
+            new KvInfoItem { Label = "协办单位", Text = "", X = 50, Y = 81, FontSize = 24, Color = "#FFFFFF" },
+            new KvInfoItem { Label = "承办单位", Text = "", X = 50, Y = 88, FontSize = 22, Color = "#FFFFFF" },
+        };
     }
 
     public class ThemeDefinition
