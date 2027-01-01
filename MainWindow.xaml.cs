@@ -220,6 +220,9 @@ namespace StarStage
 
             chkOverlay.IsChecked = D.ShowOverlay;
             tbOverlay.Text = D.OverlayText ?? "";
+            chkTicker.IsChecked = D.ShowTicker;
+            tbTicker.Text = D.TickerText ?? "";
+            tbTickerSec.Text = D.TickerSpeedSec.ToString();
             chkTimer.IsChecked = D.ShowTimer;
             tbTimerSec.Text = D.TimerSeconds.ToString();
             tbCaptureTitle.Text = D.CaptureTitleKeyword ?? "PowerPoint";
@@ -560,6 +563,36 @@ namespace StarStage
                 }
                 else if (cue.Type == CueType.External || cue.Action != CueAction.Media)
                     Add("执行联动", () => TriggerCue(cue, true));
+
+                if (cue.Type == CueType.Video || cue.Type == CueType.Image)
+                {
+                    var mStretch = new MenuItem { Header = "画面拉伸" };
+                    foreach (var (label, val) in new[]
+                    {
+                        ("适应（等比 · 可能留黑边）", "Uniform"),
+                        ("填充（等比裁剪铺满）", "UniformToFill"),
+                        ("拉伸（满屏 · 可能变形）", "Fill"),
+                    })
+                    {
+                        string v = val;
+                        var mi = new MenuItem { Header = (cue.Stretch == v ? "✔ " : "　　") + label };
+                        mi.Click += (s, e) => { cue.Stretch = v; VideoBus.Instance.ApplyProgramStyle(cue); RenderCueGrid(); MarkDirty(); };
+                        mStretch.Items.Add(mi);
+                    }
+                    menu.Items.Add(mStretch);
+                }
+                if (cue.Type == CueType.Video)
+                {
+                    var mVol = new MenuItem { Header = "画面音量（大屏）" };
+                    foreach (var p in new[] { 100, 85, 75, 50, 25, 0 })
+                    {
+                        int pv = p;
+                        var mi = new MenuItem { Header = (cue.ScreenVolume == pv ? "✔ " : "　　") + pv + "%" };
+                        mi.Click += (s, e) => { cue.ScreenVolume = pv; VideoBus.Instance.ApplyProgramStyle(cue); RenderCueGrid(); MarkDirty(); };
+                        mVol.Items.Add(mi);
+                    }
+                    menu.Items.Add(mVol);
+                }
 
                 Add(cue.Locked ? "解锁按钮" : "锁定按钮（防误触）", () => { cue.Locked = !cue.Locked; RenderCueGrid(); MarkDirty(); });
                 Add(cue.Highlight ? "取消高亮" : "高亮（醒目提示）", () => { cue.Highlight = !cue.Highlight; RenderCueGrid(); MarkDirty(); });
@@ -1102,6 +1135,59 @@ namespace StarStage
         {
             if (_loading) return;
             if (int.TryParse(tbTimerSec.Text, out int sec)) { D.TimerSeconds = Math.Max(1, sec); _outputWindow?.ApplySettings(D); MarkDirty(); }
+        }
+
+        private void chkTicker_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_loading) return;
+            D.ShowTicker = chkTicker.IsChecked == true;
+            _outputWindow?.ApplySettings(D);
+            MarkDirty();
+        }
+
+        private void tbTicker_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (_loading) return;
+            D.TickerText = tbTicker.Text;
+            _outputWindow?.ApplySettings(D);
+            MarkDirty();
+        }
+
+        private void tbTickerSec_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (_loading) return;
+            if (int.TryParse(tbTickerSec.Text, out int sec)) { D.TickerSpeedSec = Math.Max(5, Math.Min(600, sec)); _outputWindow?.ApplySettings(D); MarkDirty(); }
+        }
+
+        /// <summary>更多菜单：导入素材 / 扫描素材目录 / 选听页 / 联动按钮（精简主工具栏）</summary>
+        private void btnMore_Click(object sender, RoutedEventArgs e)
+        {
+            var m = new ContextMenu { Background = ThemeService.Instance.GetBrush("BgPanel"), Foreground = ThemeService.Instance.GetBrush("TextPrimary") };
+            void Add(string text, Action action)
+            {
+                var mi = new MenuItem { Header = text };
+                mi.Click += (s, ev) => action();
+                m.Items.Add(mi);
+            }
+            Add("导入素材…", () => btnImport_Click(sender, new RoutedEventArgs()));
+            Add("扫描素材目录", () => btnScanMaterials_Click(sender, new RoutedEventArgs()));
+            Add("选听页 [F4]", () => btnAudition_Click(sender, new RoutedEventArgs()));
+            Add("联动按钮", () => btnAddExternal_Click(sender, new RoutedEventArgs()));
+            m.PlacementTarget = (UIElement)sender;
+            m.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+            m.IsOpen = true;
+        }
+
+        /// <summary>监视器画面强制 16:9（v1.9.0）：容器尺寸变化时按比例计算画面宽高并居中</summary>
+        private void Aspect_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            if (sender is Grid g && g.Tag is string name && FindName(name) is FrameworkElement surface)
+            {
+                double w = e.NewSize.Width, h = e.NewSize.Height;
+                double cw = Math.Min(w, h * 16.0 / 9.0);
+                surface.Width = cw;
+                surface.Height = cw * 9.0 / 16.0;
+            }
         }
 
         private void btnResetTimer_Click(object sender, RoutedEventArgs e) => _outputWindow?.ApplySettings(D);
