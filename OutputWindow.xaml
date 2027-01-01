@@ -8,6 +8,15 @@
     <Grid>
         <views:VideoSurface x:Name="outputSurface"/>
 
+        <!-- 滚动字幕（底部横向循环滚动，v1.9.0） -->
+        <Canvas x:Name="tickerHost" VerticalAlignment="Bottom" Height="46" Background="#B3000000" Visibility="Collapsed">
+            <TextBlock x:Name="tickerText" FontSize="26" Foreground="White" Canvas.Top="8">
+                <TextBlock.RenderTransform>
+                    <TranslateTransform x:Name="tickerTf"/>
+                </TextBlock.RenderTransform>
+            </TextBlock>
+        </Canvas>
+
         <!-- 叠加字幕（可在设置中关闭，输出纯净画面） -->
         <Border x:Name="overlayBar" VerticalAlignment="Bottom" HorizontalAlignment="Stretch"
                 Background="#B3000000" BorderBrush="{DynamicResource Accent}" BorderThickness="0,2,0,0"
