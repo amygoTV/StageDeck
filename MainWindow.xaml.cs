@@ -22,6 +22,7 @@ namespace StarStage
         private OutputWindow _outputWindow;
         private Views.AudioDeckWindow _audioDeck;
         private Views.LotteryPanelWindow _lotteryPanel;
+        private Views.KvInfoWindow _kvInfoWindow;
         private CueItem _clipboardCue;
         private int _selectedSlot = -1;
         private bool _loading;
@@ -222,12 +223,18 @@ namespace StarStage
             tbOverlay.Text = D.OverlayText ?? "";
             tbOverlaySize.Text = D.OverlayFontSize.ToString();
             btnOverlayColor.Background = new SolidColorBrush(ParseHexColor(D.OverlayColor));
+            btnOverlayBgColor.Background = new SolidColorBrush(ParseHexColor(D.OverlayBgColor));
+            sldOverlayBgOpacity.Value = Math.Max(0, Math.Min(100, D.OverlayBgOpacity));
+            lblOverlayBgOpacity.Text = ((int)sldOverlayBgOpacity.Value) + "%";
             sldOverlayPos.Value = Math.Max(0, Math.Min(100, D.OverlayPosition));
             lblOverlayPos.Text = ((int)sldOverlayPos.Value) + "%";
             chkTicker.IsChecked = D.ShowTicker;
             tbTicker.Text = D.TickerText ?? "";
             tbTickerSize.Text = D.TickerFontSize.ToString();
             btnTickerColor.Background = new SolidColorBrush(ParseHexColor(D.TickerColor));
+            btnTickerBgColor.Background = new SolidColorBrush(ParseHexColor(D.TickerBgColor));
+            sldTickerBgOpacity.Value = Math.Max(0, Math.Min(100, D.TickerBgOpacity));
+            lblTickerBgOpacity.Text = ((int)sldTickerBgOpacity.Value) + "%";
             sldTickerPos.Value = Math.Max(0, Math.Min(100, D.TickerPosition));
             lblTickerPos.Text = ((int)sldTickerPos.Value) + "%";
             tbTickerSec.Text = D.TickerSpeedSec.ToString();
@@ -1355,16 +1362,59 @@ namespace StarStage
             MarkDirty();
         }
 
+        private void btnKvInfo_Click(object sender, RoutedEventArgs e)
+        {
+            if (_kvInfoWindow != null && _kvInfoWindow.IsLoaded)
+            {
+                _kvInfoWindow.Activate();
+                return;
+            }
+            _kvInfoWindow = new Views.KvInfoWindow(() =>
+            {
+                _outputWindow?.ApplySettings(D);
+                MarkDirty();
+            })
+            { Owner = this };
+            _kvInfoWindow.Closed += (s, ev) => _kvInfoWindow = null;
+            _kvInfoWindow.Show();
+        }
+
         private void btnOverlayColor_Click(object sender, RoutedEventArgs e) => PickCaptionColor(true);
         private void btnTickerColor_Click(object sender, RoutedEventArgs e) => PickCaptionColor(false);
+        private void btnOverlayBgColor_Click(object sender, RoutedEventArgs e) => PickCaptionBgColor(true);
+        private void btnTickerBgColor_Click(object sender, RoutedEventArgs e) => PickCaptionBgColor(false);
+
+        private void sldOverlayBgOpacity_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (_loading) return;
+            D.OverlayBgOpacity = (int)Math.Round(sldOverlayBgOpacity.Value);
+            lblOverlayBgOpacity.Text = D.OverlayBgOpacity + "%";
+            _outputWindow?.ApplySettings(D);
+            MarkDirty();
+        }
+
+        private void sldTickerBgOpacity_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (_loading) return;
+            D.TickerBgOpacity = (int)Math.Round(sldTickerBgOpacity.Value);
+            lblTickerBgOpacity.Text = D.TickerBgOpacity + "%";
+            _outputWindow?.ApplySettings(D);
+            MarkDirty();
+        }
+
+        private static string PickHexColor(string current)
+        {
+            var dlg = new System.Windows.Forms.ColorDialog { FullOpen = true };
+            try { dlg.Color = System.Drawing.ColorTranslator.FromHtml(string.IsNullOrWhiteSpace(current) ? "#000000" : current); }
+            catch { }
+            if (dlg.ShowDialog() != System.Windows.Forms.DialogResult.OK) return null;
+            return $"#{dlg.Color.R:X2}{dlg.Color.G:X2}{dlg.Color.B:X2}";
+        }
 
         private void PickCaptionColor(bool overlay)
         {
-            var dlg = new System.Windows.Forms.ColorDialog { FullOpen = true };
-            try { dlg.Color = System.Drawing.ColorTranslator.FromHtml(overlay ? D.OverlayColor : D.TickerColor); }
-            catch { }
-            if (dlg.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
-            string hex = $"#{dlg.Color.R:X2}{dlg.Color.G:X2}{dlg.Color.B:X2}";
+            string hex = PickHexColor(overlay ? D.OverlayColor : D.TickerColor);
+            if (hex == null) return;
             if (overlay)
             {
                 D.OverlayColor = hex;
@@ -1374,6 +1424,24 @@ namespace StarStage
             {
                 D.TickerColor = hex;
                 btnTickerColor.Background = new SolidColorBrush(ParseHexColor(hex));
+            }
+            _outputWindow?.ApplySettings(D);
+            MarkDirty();
+        }
+
+        private void PickCaptionBgColor(bool overlay)
+        {
+            string hex = PickHexColor(overlay ? D.OverlayBgColor : D.TickerBgColor);
+            if (hex == null) return;
+            if (overlay)
+            {
+                D.OverlayBgColor = hex;
+                btnOverlayBgColor.Background = new SolidColorBrush(ParseHexColor(hex));
+            }
+            else
+            {
+                D.TickerBgColor = hex;
+                btnTickerBgColor.Background = new SolidColorBrush(ParseHexColor(hex));
             }
             _outputWindow?.ApplySettings(D);
             MarkDirty();
