@@ -275,18 +275,19 @@
 
                             <CheckBox x:Name="chkTimer" Content="大屏显示倒计时" Foreground="{DynamicResource TextPrimary}" FontSize="12" Margin="0,12,0,0" Checked="chkOutputOption_Changed" Unchecked="chkOutputOption_Changed"/>
                             <Grid Margin="0,6,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                 <TextBlock Text="时长（秒）" Foreground="{DynamicResource TextSecondary}" FontSize="11" VerticalAlignment="Center"/>
-                                <TextBox x:Name="tbTimerSec" Style="{DynamicResource DarkTextBox}" Width="70" Margin="6,0,0,0" Text="300" TextChanged="tbTimerSec_TextChanged"/>
-                                <Button Content="重置" Style="{DynamicResource ToolButton}" Padding="8,3" Margin="6,0,0,0" Click="btnResetTimer_Click"/>
+                                <TextBox x:Name="tbTimerSec" Grid.Column="1" Style="{DynamicResource DarkTextBox}" Width="70" HorizontalAlignment="Left" Margin="6,0,0,0" Text="300" TextChanged="tbTimerSec_TextChanged"/>
+                                <Button Content="重置" Grid.Column="2" Style="{DynamicResource ToolButton}" Padding="8,3" Margin="6,0,0,0" Click="btnResetTimer_Click"/>
                             </Grid>
 
                             <Separator Background="{DynamicResource Border}" Margin="0,14,0,12"/>
                             <TextBlock Text="窗口画面实时投屏（PPT / 任意程序）" Style="{DynamicResource SectionTitle}"/>
                             <TextBox x:Name="tbCaptureTitle" Style="{DynamicResource DarkTextBox}" Text="PowerPoint" ToolTip="窗口标题关键字"/>
-                            <Grid Margin="0,7,0,0">
-                                <Button Content="开始投屏" Style="{DynamicResource AccentButton}" Click="btnStartCapture_Click"/>
-                                <Button Content="停止" Style="{DynamicResource ToolButton}" Margin="6,0,0,0" Click="btnStopCapture_Click"/>
-                            </Grid>
+                            <StackPanel Orientation="Horizontal" Margin="0,7,0,0">
+                                <Button Content="开始投屏" Style="{DynamicResource AccentButton}" Padding="8,5" Click="btnStartCapture_Click"/>
+                                <Button Content="停止" Style="{DynamicResource ToolButton}" Padding="8,5" Margin="6,0,0,0" Click="btnStopCapture_Click"/>
+                            </StackPanel>
                             <TextBlock Text="先打开 PPT 放映或目标窗口，再点开始投屏；画面将映射到 PROGRAM 输出" Foreground="{DynamicResource TextMuted}" FontSize="10" TextWrapping="Wrap" Margin="0,6,0,0"/>
                         </StackPanel>
                     </ScrollViewer>
@@ -298,26 +299,26 @@
                         <StackPanel>
                             <TextBlock Text="年会抽奖系统" Style="{DynamicResource SectionTitle}"/>
                             <TextBlock x:Name="lblLotteryStatus" Text="检测中…" Foreground="{DynamicResource TextMuted}" FontSize="10.5" TextWrapping="Wrap"/>
-                            <Grid Margin="0,6,0,0">
+                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                                 <Button Content="启动/激活" Style="{DynamicResource AccentButton}" Padding="8,5" Click="btnLaunchLottery_Click"/>
-                                <Button Content="导入备选音乐" Style="{DynamicResource ToolButton}" Padding="8,5" Margin="5,0,0,0" Click="btnImportLotteryMusic_Click"/>
-                            </Grid>
+                                <Button Content="导入备选音乐" Style="{DynamicResource ToolButton}" Padding="8,5" Margin="6,0,0,0" Click="btnImportLotteryMusic_Click"/>
+                            </StackPanel>
                             <TextBlock Text="抽奖按键宏（与抽奖系统内快捷键保持一致）" Foreground="{DynamicResource TextMuted}" FontSize="10" Margin="0,10,0,4"/>
                             <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                 <StackPanel>
                                     <TextBlock Text="开始抽奖键" Foreground="{DynamicResource TextSecondary}" FontSize="10.5" Margin="1,0,0,3"/>
-                                    <TextBox x:Name="tbLotteryStartKey" Style="{DynamicResource DarkTextBox}" Text="F5" ToolTip="开始抽奖按键，如 F5 / SPACE"/>
+                                    <TextBox x:Name="tbLotteryStartKey" Style="{DynamicResource DarkTextBox}" Text="F10" ToolTip="开始抽奖按键（需与抽奖软件中设置的快捷键一致），如 F10 / SPACE"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Margin="5,0,0,0">
                                     <TextBlock Text="停止抽奖键" Foreground="{DynamicResource TextSecondary}" FontSize="10.5" Margin="1,0,0,3"/>
-                                    <TextBox x:Name="tbLotteryStopKey" Style="{DynamicResource DarkTextBox}" Text="F6" ToolTip="停止抽奖按键，如 F6 / SPACE"/>
+                                    <TextBox x:Name="tbLotteryStopKey" Style="{DynamicResource DarkTextBox}" Text="F11" ToolTip="停止抽奖按键（需与抽奖软件中设置的快捷键一致），如 F11 / SPACE"/>
                                 </StackPanel>
                             </Grid>
-                            <Grid Margin="0,5,0,0">
+                            <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
                                 <Button Content="开始抽奖" Style="{DynamicResource ToolButton}" Padding="8,4" Click="btnLotteryStart_Click"/>
                                 <Button Content="停止抽奖" Style="{DynamicResource ToolButton}" Padding="8,4" Margin="5,0,0,0" Click="btnLotteryStop_Click"/>
-                            </Grid>
+                            </StackPanel>
 
                             <Separator Background="{DynamicResource Border}" Margin="0,13,0,10"/>
                             <TextBlock Text="音乐播放器（系统媒体键）" Style="{DynamicResource SectionTitle}"/>
