@@ -19,6 +19,9 @@ namespace StarStage
         private static WorkspaceData D => WorkspaceStore.Instance.Data;
 
         private OutputWindow _outputWindow;
+        private Views.WarmupWindow _warmupWindow;
+        private Views.AudioDeckWindow _audioDeck;
+        private Views.LotteryPanelWindow _lotteryPanel;
         private CueItem _clipboardCue;
         private int _selectedSlot = -1;
         private bool _loading;
@@ -37,6 +40,7 @@ namespace StarStage
             _saveDebounce = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
             _saveDebounce.Tick += (s, e) => { _saveDebounce.Stop(); WorkspaceStore.Instance.Save(); };
             InitializeComponent();
+            Title = $"星幕控屏 · StageDeck v{System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3)}";
             Loaded += Window_Loaded;
             Closing += Window_Closing;
         }
@@ -71,7 +75,14 @@ namespace StarStage
                 VideoBus.Instance.PreviewChanged += cue => lblPreview.Text = cue?.Title ?? "未选源";
                 VideoBus.Instance.ProgramChanged += cue => lblProgram.Text = cue == null ? "待机（黑场）" : cue.Title;
                 VideoBus.Instance.StatusMessage += UpdateStatus;
+                WarmupService.Instance.StatusMessage += UpdateStatus;
+                WarmupService.Instance.StateChanged += () => Dispatcher.BeginInvoke(() =>
+                    lblProgram.Text = VideoBus.Instance.ProgramCue == null ? "待机（黑场）" : VideoBus.Instance.ProgramCue.Title);
                 ExternalLinkService.Instance.StatusMessage += UpdateStatus;
+                ExternalLinkService.Instance.PptPageChanged += (cur, total, path) => Dispatcher.BeginInvoke(() =>
+                {
+                    lblPptPage.Text = $"放映中：第 {cur}{(total > 0 ? "/" + total : "")} 页 · {System.IO.Path.GetFileName(path)}（自动记忆页码）";
+                });
                 RemoteControlService.Instance.StatusMessage += UpdateStatus;
                 RemoteControlService.Instance.Main = this;
                 if (D.RemoteEnabled) RemoteControlService.Instance.Start(D.RemotePort);
@@ -98,6 +109,7 @@ namespace StarStage
 
         private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
         {
+            WarmupService.Instance.Stop("程序关闭，暖场已停止");
             RemoteControlService.Instance.Stop();
             AudioEngine.Instance.StopAll(false);
             VideoBus.Instance.StopCapture();
@@ -134,6 +146,12 @@ namespace StarStage
             {
                 case "blackout": VideoBus.Instance.Blackout(); break;
                 case "master": VideoBus.Instance.GoMaster(false); break;
+                case "standby": VideoBus.Instance.GoStandby(); break;
+                case "warmup":
+                    if (WarmupService.Instance.IsActive) WarmupService.Instance.Stop();
+                    else WarmupService.Instance.Start();
+                    break;
+                case "lottery": btnLottery_Click(null, null); break;
                 case "pause": AudioEngine.Instance.TogglePause(); break;
                 case "stopall":
                     AudioEngine.Instance.StopAll(false);
@@ -892,6 +910,30 @@ namespace StarStage
         private void btnGo_Click(object sender, RoutedEventArgs e) => VideoBus.Instance.Take();
         private void btnBlackout_Click(object sender, RoutedEventArgs e) => VideoBus.Instance.Blackout();
         private void btnMaster_Click(object sender, RoutedEventArgs e) => VideoBus.Instance.GoMaster(false);
+        private void btnStandby_Click(object sender, RoutedEventArgs e) => VideoBus.Instance.GoStandby();
+
+        private void btnWarmup_Click(object sender, RoutedEventArgs e)
+        {
+            if (_warmupWindow != null && _warmupWindow.IsLoaded) { _warmupWindow.Activate(); return; }
+            _warmupWindow = new Views.WarmupWindow { Owner = this };
+            _warmupWindow.Show();
+        }
+
+        private void btnAudioDeck_Click(object sender, RoutedEventArgs e)
+        {
+            if (_audioDeck != null && _audioDeck.IsLoaded) { _audioDeck.Activate(); return; }
+            _audioDeck = new Views.AudioDeckWindow { Owner = this };
+            _audioDeck.Left = Left + ActualWidth + 10;
+            _audioDeck.Top = Top;
+            _audioDeck.Show();
+        }
+
+        private void btnLottery_Click(object sender, RoutedEventArgs e)
+        {
+            if (_lotteryPanel != null && _lotteryPanel.IsLoaded) { _lotteryPanel.Activate(); return; }
+            _lotteryPanel = new Views.LotteryPanelWindow { Owner = this };
+            _lotteryPanel.Show();
+        }
 
         private void cbTransition_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
@@ -1247,6 +1289,9 @@ namespace StarStage
                 case Key.F3: VideoBus.Instance.Blackout(); e.Handled = true; return;
                 case Key.F4: btnAudition_Click(sender, e); e.Handled = true; return;
                 case Key.F5: btnSave_Click(sender, e); e.Handled = true; return;
+                case Key.F6: btnWarmup_Click(sender, e); e.Handled = true; return;
+                case Key.F7: btnAudioDeck_Click(sender, e); e.Handled = true; return;
+                case Key.F8: btnLottery_Click(sender, e); e.Handled = true; return;
                 case Key.Left: MoveCursor(-1, 0); e.Handled = true; return;
                 case Key.Right: MoveCursor(1, 0); e.Handled = true; return;
                 case Key.Up: MoveCursor(0, -1); e.Handled = true; return;
