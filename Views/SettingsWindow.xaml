@@ -38,8 +38,8 @@
                           Foreground="{DynamicResource TextPrimary}" FontSize="11.5" Margin="0,2,0,0"/>
 
                 <Separator Background="{DynamicResource Border}" Margin="0,14,0,12"/>
-                <TextBlock Text="主素材（节目播完自动接续，图片 / 视频均可）" Style="{DynamicResource SectionTitle}"/>
-                <TextBlock Text="节目视频播放完成后，自动无缝切换到此素材（图片驻留显示、视频循环播放），如同倍好用主 KV：开场主视觉 / 背景视频 / 活动片尾"
+                <TextBlock Text="主素材（主 KV：节目播完自动接续，图片 / 视频均可）" Style="{DynamicResource SectionTitle}"/>
+                <TextBlock Text="节目视频播放完成后，自动无缝切换到此素材（图片驻留显示、视频循环播放）。工具栏「演出模式 [F9]」开启后同样生效：每个素材播完自动回主 KV，点素材/按热键再播下一个"
                            Foreground="{DynamicResource TextSecondary}" FontSize="10.5" TextWrapping="Wrap"/>
                 <DockPanel Margin="0,4,0,0">
                     <Button Content="浏览…" DockPanel.Dock="Right" Style="{DynamicResource ToolButton}" Margin="5,0,0,0" Click="btnBrowseMaster_Click"/>
@@ -55,8 +55,17 @@
                     <Button Content="清除" DockPanel.Dock="Right" Style="{DynamicResource ToolButton}" Margin="5,0,0,0" Click="btnClearStandby_Click"/>
                     <TextBox x:Name="tbStandbyPath" Style="{DynamicResource DarkTextBox}" IsReadOnly="True"/>
                 </DockPanel>
-                <TextBlock Text="主界面左栏「待机图」按钮 / 手机遥控「待机图」按钮点击后立即上屏显示；暖场开启时点待机图会先停止暖场"
+                <TextBlock Text="内置宣传待机图共 6 套配色（对应 6 个使用场景主题），会自动跟随当前主题；在此选择自定义图片后则始终使用你的图片、不再跟随主题。主界面左栏「待机图」按钮 / 手机遥控一键上屏；暖场开启时点待机图会先停止暖场"
                            Foreground="{DynamicResource TextMuted}" FontSize="10" TextWrapping="Wrap" Margin="0,3,0,0"/>
+
+                <TextBlock Text="暖场模式（循环播放当前素材页中的素材）" Style="{DynamicResource SectionTitle}" Margin="0,14,0,0"/>
+                <TextBlock Text="工具栏「暖场模式 [F6]」开启：按槽位顺序循环播放当前选中素材页中的视频/图片——视频自然播完自动切下一个，图片驻留下方秒数后前进，播完最后一个回到第一个"
+                           Foreground="{DynamicResource TextSecondary}" FontSize="10.5" TextWrapping="Wrap"/>
+                <Grid Margin="0,5,0,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="130"/><ColumnDefinition Width="80"/></Grid.ColumnDefinitions>
+                    <TextBlock Text="图片驻留秒数" Foreground="{DynamicResource TextSecondary}" FontSize="11" VerticalAlignment="Center"/>
+                    <TextBox x:Name="tbWarmupSec" Grid.Column="1" Style="{DynamicResource DarkTextBox}" Text="10"/>
+                </Grid>
 
                 <Separator Background="{DynamicResource Border}" Margin="0,14,0,12"/>
                 <TextBlock Text="音量与语音闪避" Style="{DynamicResource SectionTitle}"/>
@@ -154,7 +163,7 @@
                     <TextBlock Text="软件渲染兼容模式（远程桌面/无独显白屏时开启；重启生效，开启后 H.264 建议转 WMV）"
                                TextWrapping="Wrap"/>
                 </CheckBox>
-                <TextBlock Text="星幕控屏 StageDeck v1.3.0 · 暖场片列表 + 待机图 + 独立音控台 + PPT页记忆 + 内置抽奖"
+                <TextBlock Text="星幕控屏 StageDeck v1.4.0 · 暖场/演出双模式 + 待机图 + 独立音控台 + PPT页记忆 + 内置抽奖"
                            Foreground="{DynamicResource TextMuted}" FontSize="10" Margin="0,16,0,0"/>
                 <Button Content="恢复默认工程（会清空自定义按钮）" Style="{DynamicResource ToolButton}" HorizontalAlignment="Left"
                         Margin="0,10,0,0" Click="btnReset_Click"/>
