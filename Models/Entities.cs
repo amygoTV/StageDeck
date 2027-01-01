@@ -105,6 +105,10 @@ namespace StarStage.Models
         public string Note { get; set; } = "";
         public double DurationSec { get; set; } = 0;
 
+        // 画面显示（视频 / 图片）：拉伸模式与节目画面音量（保证多屏一致性）
+        public string Stretch { get; set; } = "Uniform";
+        public int ScreenVolume { get; set; } = 100;
+
         // 外部联动（年会抽奖系统 / 音乐播放器 / PPT / 任意程序窗口）
         public CueAction Action { get; set; } = CueAction.Media;
         public string ActionTarget { get; set; } = "";
@@ -226,6 +230,9 @@ namespace StarStage.Models
         public string OverlayText { get; set; } = "";
         public bool ShowTimer { get; set; } = false;
         public int TimerSeconds { get; set; } = 300;
+        public bool ShowTicker { get; set; } = false;
+        public string TickerText { get; set; } = "";
+        public int TickerSpeedSec { get; set; } = 15;
 
         // 主素材：节目视频播放完成后自动无缝切到此素材循环播放
         public string MasterVideoPath { get; set; } = "";
