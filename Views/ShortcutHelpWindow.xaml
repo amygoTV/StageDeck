@@ -1,5 +1,5 @@
 <Window x:Class="StarStage.Views.ShortcutHelpWindow"
-        Icon="Resources/icon.ico"
+        Icon="pack://application:,,,/Resources/icon.ico"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="快捷键与操作速查" Width="640" Height="560"
