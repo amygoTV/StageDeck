@@ -58,7 +58,7 @@
             <!-- 左：监视器带（PROGRAM 大 + PREVIEW 并排）+ 素材区 -->
             <Grid Grid.Column="0" Margin="0,0,10,0">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="340"/>
+                    <RowDefinition Height="300"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
