@@ -21,6 +21,7 @@ namespace StarStage.Services
         public static ExternalLinkService Instance { get; } = new ExternalLinkService();
 
         public event Action<string> CaptureRequested;
+        public event Action<IntPtr, string> HandleCaptureRequested;
         public event Action<string> StatusMessage;
 
         #region Win32
@@ -28,6 +29,7 @@ namespace StarStage.Services
 
         [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
         [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hWnd);
+        [DllImport("user32.dll")] private static extern bool IsWindow(IntPtr hWnd);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
         [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
         [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
@@ -56,7 +58,7 @@ namespace StarStage.Services
         private const uint SRCCOPY = 0x00CC0020;
         #endregion
 
-        private WindowCapture _capture;
+        private ICaptureSource _capture;
         private readonly Dictionary<string, byte> _vkMap = BuildVkMap();
 
         private static Dictionary<string, byte> BuildVkMap()
@@ -403,12 +405,39 @@ namespace StarStage.Services
             switch (cue.Action)
             {
                 case CueAction.LaunchApp:
-                    return LaunchOrActivate(cue.ActionTarget, cue.ActionParam) ? "已启动/激活：" + cue.ActionTarget : "启动失败";
+                {
+                    bool ok = LaunchOrActivate(cue.ActionTarget, cue.ActionParam);
+                    IntPtr hwnd = IntPtr.Zero;
+                    if (ok)
+                    {
+                        Thread.Sleep(400);
+                        try
+                        {
+                            string pname = Path.GetFileNameWithoutExtension(cue.ActionTarget);
+                            foreach (var p in Process.GetProcessesByName(pname))
+                                if (p.MainWindowHandle != IntPtr.Zero) { hwnd = p.MainWindowHandle; break; }
+                        }
+                        catch { }
+                        if (hwnd == IntPtr.Zero)
+                            hwnd = FindWindowByTitle(Path.GetFileNameWithoutExtension(cue.ActionTarget));
+                    }
+                    if (ok && hwnd != IntPtr.Zero && settings.ExternalAppAutoCapture)
+                    {
+                        HandleCaptureRequested?.Invoke(hwnd, Path.GetFileNameWithoutExtension(cue.ActionTarget));
+                        return "已启动/激活：" + cue.ActionTarget + "（窗口已自动投屏到大屏）";
+                    }
+                    return ok ? "已启动/激活：" + cue.ActionTarget : "启动失败";
+                }
                 case CueAction.ActivateWindow:
                 {
                     var hwnd = FindWindowByTitle(cue.ActionTarget);
-                    return hwnd != IntPtr.Zero && ActivateWindow(hwnd)
-                        ? "已激活窗口：" + cue.ActionTarget : "未找到窗口：" + cue.ActionTarget;
+                    bool ok = hwnd != IntPtr.Zero && ActivateWindow(hwnd);
+                    if (ok && settings.ExternalAppAutoCapture)
+                    {
+                        HandleCaptureRequested?.Invoke(hwnd, cue.ActionTarget);
+                        return "已激活窗口：" + cue.ActionTarget + "（窗口已自动投屏到大屏）";
+                    }
+                    return ok ? "已激活窗口：" + cue.ActionTarget : "未找到窗口：" + cue.ActionTarget;
                 }
                 case CueAction.SendKeys:
                 {
@@ -436,7 +465,10 @@ namespace StarStage.Services
                     if (hwnd == IntPtr.Zero && !string.IsNullOrEmpty(exe))
                         hwnd = LaunchOrActivateReturnHandle(exe);
                     SendKeySpec(cue.ActionParam, hwnd);
-                    return "已向年会抽奖系统发送：" + cue.ActionParam;
+                    if (settings.ExternalAppAutoCapture && hwnd != IntPtr.Zero)
+                        HandleCaptureRequested?.Invoke(hwnd, "年会抽奖");
+                    return "已向年会抽奖系统发送：" + cue.ActionParam +
+                           (settings.ExternalAppAutoCapture && hwnd != IntPtr.Zero ? "（窗口已自动投屏到大屏）" : "");
                 }
                 default:
                     return "";
@@ -462,6 +494,22 @@ namespace StarStage.Services
             _capture.Start();
         }
 
+        /// <summary>免窗口投屏：直接由帧提供者（离屏渲染）产出画面，无需屏幕上真实存在窗口</summary>
+        public void StartFrameCapture(Func<BitmapSource> frameProvider, Action<BitmapSource> onFrame, Action<string> onStatus = null)
+        {
+            StopCapture();
+            _capture = new FrameCapture(frameProvider, onFrame, onStatus);
+            _capture.Start();
+        }
+
+        /// <summary>按窗口句柄捕获：外部应用启动/激活后直接捕获该窗口（窗口重建时按关键字回退查找）</summary>
+        public void StartCaptureByHandle(IntPtr hwnd, string fallbackKeyword, Action<BitmapSource> onFrame, Action<string> onStatus)
+        {
+            StopCapture();
+            _capture = new WindowCapture(fallbackKeyword, onFrame, onStatus, hwnd);
+            _capture.Start();
+        }
+
         public void StopCapture()
         {
             _capture?.Dispose();
@@ -470,18 +518,58 @@ namespace StarStage.Services
 
         public bool IsCapturing => _capture != null;
 
-        private sealed class WindowCapture : IDisposable
+        private interface ICaptureSource : IDisposable { void Start(); }
+
+        private sealed class FrameCapture : ICaptureSource
+        {
+            private readonly Func<BitmapSource> _provider;
+            private readonly Action<BitmapSource> _onFrame;
+            private readonly Action<string> _onStatus;
+            private readonly DispatcherTimer _timer;
+
+            public FrameCapture(Func<BitmapSource> provider, Action<BitmapSource> onFrame, Action<string> onStatus)
+            {
+                _provider = provider;
+                _onFrame = onFrame;
+                _onStatus = onStatus;
+                _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(45) };
+                _timer.Tick += Tick;
+            }
+
+            public void Start() => _timer.Start();
+
+            private void Tick(object s, EventArgs e)
+            {
+                try
+                {
+                    var img = _provider?.Invoke();
+                    if (img != null) _onFrame?.Invoke(img);
+                }
+                catch { }
+            }
+
+            public void Dispose()
+            {
+                _timer.Stop();
+                _timer.Tick -= Tick;
+            }
+        }
+
+        private sealed class WindowCapture : ICaptureSource
         {
             private readonly string _keyword;
             private readonly Action<BitmapSource> _onFrame;
             private readonly Action<string> _onStatus;
             private readonly DispatcherTimer _timer;
+            private IntPtr _hwnd;
 
-            public WindowCapture(string keyword, Action<BitmapSource> onFrame, Action<string> onStatus)
+            public WindowCapture(string keyword, Action<BitmapSource> onFrame, Action<string> onStatus,
+                IntPtr initialHwnd = default)
             {
                 _keyword = keyword;
                 _onFrame = onFrame;
                 _onStatus = onStatus;
+                _hwnd = initialHwnd;
                 _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
                 _timer.Tick += Tick;
             }
@@ -490,13 +578,18 @@ namespace StarStage.Services
 
             private void Tick(object s, EventArgs e)
             {
-                var hwnd = Instance.FindWindowByTitle(_keyword);
-                if (hwnd == IntPtr.Zero)
+                // 固定句柄优先；句柄失效（窗口被关/重建）时按关键字回退查找
+                if (_hwnd == IntPtr.Zero || !IsWindow(_hwnd))
                 {
-                    _onStatus?.Invoke("未找到窗口：" + _keyword);
-                    return;
+                    if (!string.IsNullOrWhiteSpace(_keyword))
+                        _hwnd = Instance.FindWindowByTitle(_keyword);
+                    if (_hwnd == IntPtr.Zero)
+                    {
+                        _onStatus?.Invoke("未找到窗口：" + _keyword);
+                        return;
+                    }
                 }
-                var img = Grab(hwnd);
+                var img = Grab(_hwnd);
                 if (img != null) _onFrame?.Invoke(img);
             }
 
