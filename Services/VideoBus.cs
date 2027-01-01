@@ -295,6 +295,7 @@ namespace StarStage.Services
         private void ShowToSurfaces(CueItem cue, bool animate)
         {
             _endHandled = false;
+            if (cue != null) cue.HasPlayed = true;
             _monitor?.Show(cue, _transition, _transitionMs, animate, _masterVolume, _audioFollowVideo, _ducked, _duckLevel);
             _output?.Show(cue, _transition, _transitionMs, animate, _masterVolume, _audioFollowVideo, _ducked, _duckLevel);
             _outputWindow?.UpdateOverlay(cue);
