@@ -398,10 +398,12 @@ namespace StarStage
 
             for (int i = 0; i < 24; i++)
             {
-                var cue = page.Get(i);
+                // 必须复制循环变量：C# for 变量被所有 lambda 共享，直接捕获 i 会恒为 24（拖放/右键全部失效）
+                int slot = i;
+                var cue = page.Get(slot);
                 var btn = new Button
                 {
-                    Tag = i,
+                    Tag = slot,
                     DataContext = cue,
                     Margin = new Thickness(3),
                     Padding = new Thickness(0),
@@ -409,14 +411,16 @@ namespace StarStage
                     VerticalContentAlignment = VerticalAlignment.Stretch,
                     Cursor = System.Windows.Input.Cursors.Hand,
                     AllowDrop = true,
-                    ToolTip = cue == null ? "留空按钮 · 拖入音视频文件或右键编辑" : BuildTooltip(cue, i)
+                    ToolTip = cue == null ? "留空按钮 · 拖入音视频文件或右键编辑" : BuildTooltip(cue, slot)
                 };
-                BuildCueVisual(btn, cue, i);
+                BuildCueVisual(btn, cue, slot);
                 btn.Click += CueButton_Click;
                 btn.MouseDoubleClick += CueButton_DoubleClick;
-                btn.MouseRightButtonUp += (s, ev) => { _selectedSlot = i; ShowCueMenu(i); ev.Handled = true; };
+                btn.MouseRightButtonUp += (s, ev) => { _selectedSlot = slot; ShowCueMenu(slot); ev.Handled = true; };
                 btn.DragEnter += CueButton_DragEnter;
-                btn.Drop += (s, ev) => CueButton_Drop(i, ev);
+                btn.DragOver += CueButton_DragOver;
+                btn.DragLeave += CueButton_DragLeave;
+                btn.Drop += (s, ev) => CueButton_Drop(slot, ev);
                 cueGrid.Children.Add(btn);
             }
         }
@@ -852,48 +856,142 @@ namespace StarStage
             UpdateStatus($"已从素材目录导入 {n} 个文件（直接拖入按钮更快捷）");
         }
 
-        private void CueButton_DragEnter(object sender, System.Windows.DragEventArgs e)
+        private static bool HasFileDrop(System.Windows.DragEventArgs e)
+            => e.Data != null && e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop);
+
+        /// <summary>WPF 拖放必须在 DragEnter / DragOver 阶段都给出 Copy，否则 OLE 会显示禁止光标并拒绝 Drop</summary>
+        private static void AcceptFileDrop(System.Windows.DragEventArgs e)
         {
-            e.Effects = e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop) ? System.Windows.DragDropEffects.Copy : System.Windows.DragDropEffects.None;
+            e.Effects = HasFileDrop(e) ? System.Windows.DragDropEffects.Copy : System.Windows.DragDropEffects.None;
             e.Handled = true;
+        }
+
+        private static List<string> CollectDroppedFiles(System.Windows.DragEventArgs e)
+        {
+            var result = new List<string>();
+            if (!HasFileDrop(e)) return result;
+            if (!(e.Data.GetData(System.Windows.DataFormats.FileDrop) is string[] raw)) return result;
+            foreach (var f in raw)
+            {
+                try
+                {
+                    if (Directory.Exists(f))
+                        result.AddRange(Directory.EnumerateFiles(f, "*.*", SearchOption.AllDirectories)
+                            .Where(p => MediaExt.Contains(Path.GetExtension(p).ToLowerInvariant())));
+                    else if (File.Exists(f) && MediaExt.Contains(Path.GetExtension(f).ToLowerInvariant()))
+                        result.Add(f);
+                }
+                catch { }
+            }
+            return result;
+        }
+
+        private void ReportUnsupportedDrop(System.Windows.DragEventArgs e)
+        {
+            if (!HasFileDrop(e)) return;
+            var raw = e.Data.GetData(System.Windows.DataFormats.FileDrop) as string[];
+            if (raw != null && raw.Length > 0)
+            {
+                UpdateStatus("拖入的文件格式不受支持（支持 mp4/mkv/mov/avi、png/jpg、mp3/wav、ppt/pptx 等）");
+                Services.AppLog.Write("拖入格式不支持：" + string.Join("; ", raw));
+            }
+        }
+
+        private void SetDropHighlight(Border zone, bool on)
+        {
+            if (zone == null) return;
+            string key = on ? "Accent" : (zone == programDropZone ? "ProgramColor" : "Border");
+            zone.BorderBrush = ThemeService.Instance.GetBrush(key);
+            zone.BorderThickness = new Thickness(on ? 3 : 1);
+        }
+
+        private void Window_DragEnter(object sender, System.Windows.DragEventArgs e) => AcceptFileDrop(e);
+        private void Window_DragOver(object sender, System.Windows.DragEventArgs e) => AcceptFileDrop(e);
+
+        private void Monitor_DragEnter(object sender, System.Windows.DragEventArgs e) => Monitor_DragOver(sender, e);
+
+        private void Monitor_DragOver(object sender, System.Windows.DragEventArgs e)
+        {
+            AcceptFileDrop(e);
+            if (sender is Border b) SetDropHighlight(b, HasFileDrop(e));
+        }
+
+        private void Monitor_DragLeave(object sender, System.Windows.DragEventArgs e)
+        {
+            if (sender is Border b) SetDropHighlight(b, false);
+        }
+
+        /// <summary>拖到 PROGRAM / PREVIEW 监视器：导入素材；拖到 PREVIEW 时顺带载入预览，不自动上 PROGRAM</summary>
+        private void Monitor_Drop(object sender, System.Windows.DragEventArgs e)
+        {
+            if (sender is Border b) SetDropHighlight(b, false);
+            var files = CollectDroppedFiles(e);
+            if (files.Count == 0) { ReportUnsupportedDrop(e); e.Handled = true; return; }
+            int n = FillSlots(files);
+            if (n == 0)
+            {
+                UpdateStatus("当前页 24 个槽位已满，请先清空槽位或新增页面再拖入");
+                e.Handled = true; return;
+            }
+            bool isPreview = sender == previewDropZone;
+            var first = isPreview ? CurrentPage?.Slots.FirstOrDefault(c => c != null && files.Contains(c.FilePath)) : null;
+            if (first != null)
+            {
+                VideoBus.Instance.SetPreview(first);
+                UpdateStatus($"已拖入 {n} 个素材并载入预览：{first.Title}（空格 CUT 上屏 / 双击直推）");
+            }
+            else
+                UpdateStatus($"已拖入 {n} 个素材并填入空槽（拖到指定槽位可精确放位，空格 CUT 上屏）");
+            Services.AppLog.Write($"拖放到{(isPreview ? "PREVIEW" : "PROGRAM")}监视器：导入 {n} 个素材");
+            e.Handled = true;
+        }
+
+        private void CueButton_DragEnter(object sender, System.Windows.DragEventArgs e) => CueButton_DragOver(sender, e);
+
+        private void CueButton_DragOver(object sender, System.Windows.DragEventArgs e)
+        {
+            AcceptFileDrop(e);
+            if (sender is Button btn && btn.Content is Border bd)
+                bd.BorderBrush = ThemeService.Instance.GetBrush(HasFileDrop(e) ? "Accent" : "Border");
+        }
+
+        private void CueButton_DragLeave(object sender, System.Windows.DragEventArgs e)
+        {
+            if (sender is Button btn && btn.Content is Border bd)
+                bd.BorderBrush = ThemeService.Instance.GetBrush(btn.DataContext is CueItem { Highlight: true } ? "Accent" : "Border");
         }
 
         private void CueButton_Drop(int slot, System.Windows.DragEventArgs e)
         {
-            if (!e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop)) return;
-            var files = ((string[])e.Data.GetData(System.Windows.DataFormats.FileDrop))
-                .Where(f => MediaExt.Contains(Path.GetExtension(f).ToLowerInvariant())).ToArray();
-            if (files.Length == 0) return;
+            var files = CollectDroppedFiles(e);
+            if (files.Count == 0) { ReportUnsupportedDrop(e); e.Handled = true; return; }
             var page = CurrentPage;
-            if (page == null) return;
-            int i = slot;
+            if (page == null) { e.Handled = true; return; }
+            int i = slot, n = 0;
             foreach (var f in files)
             {
                 if (i >= 24) break;
                 page.Set(i, CreateCueFromFile(f));
-                i++;
+                n++; i++;
             }
+            _selectedSlot = slot;
             RenderCueGrid();
             MarkDirty();
-            UpdateStatus($"已拖入 {Math.Min(files.Length, 24 - slot)} 个素材");
+            string hk = HotkeyHelper.HotkeyLabel(page, slot, D.BroadcastHotkeys, page.Get(slot));
+            UpdateStatus($"已在槽位 {hk} 拖入 {n} 个素材");
+            Services.AppLog.Write($"拖入槽位 {slot}：{n} 个素材");
             e.Handled = true;
         }
 
         private void Window_Drop(object sender, System.Windows.DragEventArgs e)
         {
-            if (!e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop)) return;
-            var raw = (string[])e.Data.GetData(System.Windows.DataFormats.FileDrop);
-            var files = new System.Collections.Generic.List<string>();
-            foreach (var f in raw)
-            {
-                if (Directory.Exists(f))
-                    files.AddRange(Directory.EnumerateFiles(f, "*.*", SearchOption.AllDirectories)
-                        .Where(p => MediaExt.Contains(Path.GetExtension(p).ToLowerInvariant())));
-                else if (MediaExt.Contains(Path.GetExtension(f).ToLowerInvariant()))
-                    files.Add(f);
-            }
-            if (files.Count > 0)
-                UpdateStatus($"已导入 {FillSlots(files)} 个素材（拖到指定按钮可精确放位）");
+            var files = CollectDroppedFiles(e);
+            if (files.Count == 0) { ReportUnsupportedDrop(e); e.Handled = true; return; }
+            int n = FillSlots(files);
+            UpdateStatus(n > 0
+                ? $"已导入 {n} 个素材（拖到指定槽位可精确放位，拖到 PREVIEW 可即时预览）"
+                : "当前页 24 个槽位已满，请先清空槽位或新增页面再拖入");
+            Services.AppLog.Write($"窗口拖放导入：{n} 个素材");
             e.Handled = true;
         }
         #endregion
