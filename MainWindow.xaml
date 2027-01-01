@@ -279,6 +279,7 @@
                             <TextBlock Text="目标显示屏幕" Style="{DynamicResource SectionTitle}"/>
                             <ComboBox x:Name="cbOutputScreen" Style="{DynamicResource DarkCombo}" SelectionChanged="cbOutputScreen_SelectionChanged"/>
                             <TextBlock Text="建议双屏：主屏操作，扩展屏全屏输出；单屏时 Alt+Tab 切回" Foreground="{DynamicResource TextMuted}" FontSize="10" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                            <Button Content="主 KV 单位信息（主办 / 协办 / 承办）…" Style="{DynamicResource AccentButton}" Margin="0,10,0,0" Padding="10,6" Click="btnKvInfo_Click"/>
 
                             <Separator Background="{DynamicResource Border}" Margin="0,14,0,12"/>
                             <CheckBox x:Name="chkOverlay" Content="大屏叠加字幕条" Foreground="{DynamicResource TextPrimary}" FontSize="12" Checked="chkOutputOption_Changed" Unchecked="chkOutputOption_Changed"/>
@@ -290,6 +291,14 @@
                                 <TextBlock Text="颜色" Grid.Column="2" Foreground="{DynamicResource TextSecondary}" FontSize="11" VerticalAlignment="Center" Margin="10,0,0,0"/>
                                 <Button x:Name="btnOverlayColor" Grid.Column="3" Style="{DynamicResource ToolButton}" Padding="0" Height="24" Margin="6,0,0,0" Background="White" ToolTip="点击选择字幕颜色" Click="btnOverlayColor_Click"/>
                                 <TextBlock Grid.Column="4" Text="点色块选色" Foreground="{DynamicResource TextMuted}" FontSize="10" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                            </Grid>
+                            <Grid Margin="0,5,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="34"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="38"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="背景色" Foreground="{DynamicResource TextSecondary}" FontSize="11" VerticalAlignment="Center"/>
+                                <Button x:Name="btnOverlayBgColor" Grid.Column="1" Style="{DynamicResource ToolButton}" Padding="0" Height="24" Margin="6,0,0,0" Background="Black" ToolTip="点击选择字幕背景色" Click="btnOverlayBgColor_Click"/>
+                                <TextBlock Text="不透明度" Grid.Column="2" Foreground="{DynamicResource TextSecondary}" FontSize="11" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                <Slider x:Name="sldOverlayBgOpacity" Grid.Column="3" Minimum="0" Maximum="100" Margin="6,0,0,0" VerticalAlignment="Center" ValueChanged="sldOverlayBgOpacity_ValueChanged"/>
+                                <TextBlock x:Name="lblOverlayBgOpacity" Grid.Column="4" Text="70%" Foreground="{DynamicResource Accent}" FontSize="12" FontWeight="Bold" TextAlignment="Right" VerticalAlignment="Center"/>
                             </Grid>
                             <Grid Margin="0,5,0,0">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="38"/></Grid.ColumnDefinitions>
@@ -311,6 +320,14 @@
                                 <TextBlock Text="颜色" Grid.Column="2" Foreground="{DynamicResource TextSecondary}" FontSize="11" VerticalAlignment="Center" Margin="10,0,0,0"/>
                                 <Button x:Name="btnTickerColor" Grid.Column="3" Style="{DynamicResource ToolButton}" Padding="0" Height="24" Margin="6,0,0,0" Background="White" ToolTip="点击选择滚动字幕颜色" Click="btnTickerColor_Click"/>
                                 <TextBlock Grid.Column="4" Text="点色块选色" Foreground="{DynamicResource TextMuted}" FontSize="10" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                            </Grid>
+                            <Grid Margin="0,5,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="34"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="38"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="背景色" Foreground="{DynamicResource TextSecondary}" FontSize="11" VerticalAlignment="Center"/>
+                                <Button x:Name="btnTickerBgColor" Grid.Column="1" Style="{DynamicResource ToolButton}" Padding="0" Height="24" Margin="6,0,0,0" Background="Black" ToolTip="点击选择滚动字幕背景色" Click="btnTickerBgColor_Click"/>
+                                <TextBlock Text="不透明度" Grid.Column="2" Foreground="{DynamicResource TextSecondary}" FontSize="11" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                <Slider x:Name="sldTickerBgOpacity" Grid.Column="3" Minimum="0" Maximum="100" Margin="6,0,0,0" VerticalAlignment="Center" ValueChanged="sldTickerBgOpacity_ValueChanged"/>
+                                <TextBlock x:Name="lblTickerBgOpacity" Grid.Column="4" Text="70%" Foreground="{DynamicResource Accent}" FontSize="12" FontWeight="Bold" TextAlignment="Right" VerticalAlignment="Center"/>
                             </Grid>
                             <Grid Margin="0,5,0,0">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="38"/></Grid.ColumnDefinitions>
