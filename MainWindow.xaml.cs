@@ -23,6 +23,7 @@ namespace StarStage
         private Views.AudioDeckWindow _audioDeck;
         private Views.LotteryPanelWindow _lotteryPanel;
         private Views.KvInfoWindow _kvInfoWindow;
+        private Views.LayoutPreviewWindow _layoutPreviewWindow;
         private CueItem _clipboardCue;
         private int _selectedSlot = -1;
         private bool _loading;
@@ -248,6 +249,7 @@ namespace StarStage
         private void MarkDirty()
         {
             if (_loading) return;
+            _layoutPreviewWindow?.Refresh();
             _saveDebounce.Stop();
             _saveDebounce.Start();
         }
@@ -1373,10 +1375,24 @@ namespace StarStage
             {
                 _outputWindow?.ApplySettings(D);
                 MarkDirty();
-            })
+            }, OpenLayoutPreview)
             { Owner = this };
             _kvInfoWindow.Closed += (s, ev) => _kvInfoWindow = null;
             _kvInfoWindow.Show();
+        }
+
+        private void btnLayoutPreview_Click(object sender, RoutedEventArgs e) => OpenLayoutPreview();
+
+        private void OpenLayoutPreview()
+        {
+            if (_layoutPreviewWindow != null && _layoutPreviewWindow.IsLoaded)
+            {
+                _layoutPreviewWindow.Activate();
+                return;
+            }
+            _layoutPreviewWindow = new Views.LayoutPreviewWindow { Owner = this };
+            _layoutPreviewWindow.Closed += (s, ev) => _layoutPreviewWindow = null;
+            _layoutPreviewWindow.Show();
         }
 
         private void btnOverlayColor_Click(object sender, RoutedEventArgs e) => PickCaptionColor(true);
