@@ -253,6 +253,8 @@ namespace StarStage.Models
 
         // 常用音效预置页是否已创建（只创建一次）
         public bool SfxPresetAdded { get; set; } = false;
+        // 内置音效预置版本：v1=合成音效，v2=真实录音音效（升级时覆盖 Data/Sfx）
+        public int SfxPresetVersion { get; set; } = 0;
 
         // 外部程序关联
         public string LotteryExePath { get; set; } = "";
