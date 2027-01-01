@@ -1,5 +1,8 @@
+using System;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 
 namespace StarStage.Views
 {
@@ -7,10 +10,44 @@ namespace StarStage.Views
     public partial class LotteryBigScreenWindow : Window
     {
         private bool _fullscreen;
+        private bool _renderPrepared;
 
         public LotteryBigScreenWindow()
         {
             InitializeComponent();
+        }
+
+        /// <summary>
+        /// 离屏渲染准备：不 Show 窗口，把内容按 1280x720 排版好，
+        /// 之后 RenderFrame() 可直接产出画面帧喂给投屏管线（不弹窗、不被遮挡）。
+        /// </summary>
+        public void PrepareOffscreenRender()
+        {
+            if (_renderPrepared) return;
+            hintText.Visibility = Visibility.Collapsed; // 操作提示不进投屏画面
+            var root = (FrameworkElement)Content;
+            root.ApplyTemplate();
+            root.Measure(new Size(Width, Height));
+            root.Arrange(new Rect(0, 0, Width, Height));
+            root.UpdateLayout();
+            _renderPrepared = true;
+        }
+
+        /// <summary>渲染当前大屏画面为位图帧（须先 PrepareOffscreenRender）</summary>
+        public BitmapSource RenderFrame()
+        {
+            if (!_renderPrepared) return null;
+            try
+            {
+                var root = (UIElement)Content;
+                root.UpdateLayout(); // 同步冲刷文本变更引发的布局失效，避免渲染旧帧
+                var rtb = new RenderTargetBitmap(
+                    (int)Width, (int)Height, 96, 96, PixelFormats.Pbgra32);
+                rtb.Render(root);
+                rtb.Freeze();
+                return rtb;
+            }
+            catch { return null; }
         }
 
         /// <summary>滚动中：显示当前滚到的名字</summary>
