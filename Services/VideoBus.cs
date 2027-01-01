@@ -40,6 +40,15 @@ namespace StarStage.Services
         private VideoBus()
         {
             ExternalLinkService.Instance.CaptureRequested += OnCaptureRequested;
+            ExternalLinkService.Instance.HandleCaptureRequested += OnHandleCaptureRequested;
+        }
+
+        private void OnHandleCaptureRequested(IntPtr hwnd, string keyword)
+        {
+            IsCapturing = true;
+            ExternalLinkService.Instance.StartCaptureByHandle(hwnd, keyword, OnCaptureFrame,
+                msg => StatusMessage?.Invoke(msg));
+            StatusMessage?.Invoke($"开始投屏外部应用窗口：{keyword}");
         }
 
         private void OnCaptureRequested(string keyword)
@@ -56,6 +65,15 @@ namespace StarStage.Services
             ExternalLinkService.Instance.StartCapture(titleKeyword, OnCaptureFrame,
                 msg => StatusMessage?.Invoke(msg));
             StatusMessage?.Invoke($"开始捕获窗口画面：{titleKeyword}");
+        }
+
+        /// <summary>免窗口投屏：由离屏渲染直接产出画面帧（不弹窗、不被遮挡）</summary>
+        public void StartFrameCapture(Func<BitmapSource> frameProvider)
+        {
+            IsCapturing = true;
+            ExternalLinkService.Instance.StartFrameCapture(frameProvider, OnCaptureFrame,
+                msg => StatusMessage?.Invoke(msg));
+            StatusMessage?.Invoke("开始投屏：抽奖画面（免窗口直接渲染）");
         }
 
         public void StopCapture()
