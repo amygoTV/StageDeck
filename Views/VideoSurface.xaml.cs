@@ -1,0 +1,189 @@
+using System;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Media.Imaging;
+using StarStage.Models;
+
+namespace StarStage.Views
+{
+    /// <summary>双缓冲视频/图片/纯色播放面：支持硬切、淡入淡出、滑动转场</summary>
+    public partial class VideoSurface : UserControl
+    {
+        private bool _activeIsA = true;
+        private int _generation;
+        private CueItem _current;
+
+        public CueItem Current => _current;
+        public event Action<string> MediaError;
+        /// <summary>节目视频自然播放结束（Loop 素材除外，Loop 会自动从头循环）</summary>
+        public event Action ProgramEnded;
+
+        public VideoSurface()
+        {
+            InitializeComponent();
+            MediaA.RenderTransform = new TranslateTransform();
+            MediaB.RenderTransform = new TranslateTransform();
+            MediaA.MediaFailed += (s, e) => MediaError?.Invoke("视频解码失败：" + (_current?.Title ?? "") + " " + e.ErrorException?.Message);
+            MediaB.MediaFailed += (s, e) => MediaError?.Invoke("视频解码失败：" + (_current?.Title ?? "") + " " + e.ErrorException?.Message);
+            MediaA.MediaEnded += (s, e) => OnMediaEnded(MediaA);
+            MediaB.MediaEnded += (s, e) => OnMediaEnded(MediaB);
+        }
+
+        private void OnMediaEnded(MediaElement m)
+        {
+            // 只有仍在播的主动画面才有效；转场中被停掉的旧画面不触发
+            if (!ReferenceEquals(m, _activeIsA ? MediaA : MediaB)) return;
+            if (_current?.Loop == true)
+            {
+                try { m.Position = TimeSpan.Zero; m.Play(); } catch { }
+                return;
+            }
+            ProgramEnded?.Invoke();
+        }
+
+        public void Show(CueItem cue, TransitionType transition, int ms, bool animate, int volume, bool audioEnabled, bool ducked, int duckLevel)
+        {
+            var gen = ++_generation;
+            _current = cue;
+            ApplyAudio(volume, audioEnabled, ducked, duckLevel);
+
+            MediaA.BeginAnimation(UIElement.OpacityProperty, null);
+            MediaB.BeginAnimation(UIElement.OpacityProperty, null);
+            ColorLayer.BeginAnimation(UIElement.OpacityProperty, null);
+            ((TranslateTransform)MediaA.RenderTransform).BeginAnimation(TranslateTransform.XProperty, null);
+            ((TranslateTransform)MediaB.RenderTransform).BeginAnimation(TranslateTransform.XProperty, null);
+
+            var prev = _activeIsA ? MediaA : MediaB;
+            var next = _activeIsA ? MediaB : MediaA;
+            bool useAnim = animate && ms > 0 && transition != TransitionType.Cut;
+            double dur = Math.Max(0.08, ms / 1000.0);
+
+            if (cue == null || cue.Type == CueType.Color)
+            {
+                string hex = cue?.ColorHex ?? "#000000";
+                try { ColorLayer.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex)); }
+                catch { ColorLayer.Background = Brushes.Black; }
+
+                if (useAnim)
+                {
+                    AnimateOpacity(ColorLayer, 0, 1, dur, gen, null);
+                    AnimateOpacity(prev, prev.Opacity, 0, dur, gen, () => SafeStop(prev, gen));
+                }
+                else
+                {
+                    ColorLayer.Opacity = 1;
+                    SafeStop(prev, gen);
+                    SafeStop(next, gen);
+                }
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(cue.FilePath) || !File.Exists(cue.FilePath))
+            {
+                ColorLayer.Background = Brushes.Black;
+                ColorLayer.Opacity = 1;
+                SafeStop(prev, gen);
+                SafeStop(next, gen);
+                return;
+            }
+
+            try
+            {
+                SafeStop(next, gen);
+                next.Source = new Uri(Path.GetFullPath(cue.FilePath));
+                next.Play();
+            }
+            catch
+            {
+                ColorLayer.Background = Brushes.Black;
+                ColorLayer.Opacity = 1;
+                return;
+            }
+
+            ((TranslateTransform)next.RenderTransform).X = 0;
+
+            if (useAnim)
+            {
+                AnimateOpacity(next, 0, 1, dur, gen, () => SafeStop(prev, gen));
+                if (transition == TransitionType.Slide)
+                {
+                    var slide = new DoubleAnimation(ActualWidth, 0, TimeSpan.FromSeconds(dur))
+                    {
+                        EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                    };
+                    ((TranslateTransform)next.RenderTransform).BeginAnimation(TranslateTransform.XProperty, slide);
+                }
+                AnimateOpacity(prev, prev.Opacity, 0, dur, gen, null);
+                AnimateOpacity(ColorLayer, ColorLayer.Opacity, 0, dur, gen, null);
+            }
+            else
+            {
+                next.Opacity = 1;
+                prev.Opacity = 0;
+                ColorLayer.Opacity = 0;
+                SafeStop(prev, gen);
+            }
+            _activeIsA = !_activeIsA;
+        }
+
+        public void SetCapture(BitmapSource frame)
+        {
+            if (frame == null)
+            {
+                CaptureLayer.Visibility = Visibility.Collapsed;
+                CaptureLayer.Source = null;
+                return;
+            }
+            CaptureLayer.Source = frame;
+            CaptureLayer.Visibility = Visibility.Visible;
+        }
+
+        public void ClearCapture()
+        {
+            CaptureLayer.Visibility = Visibility.Collapsed;
+            CaptureLayer.Source = null;
+        }
+
+        public void ApplyAudio(int volume, bool audioEnabled, bool ducked, int duckLevel)
+        {
+            double v = Math.Max(0, Math.Min(1, volume / 100.0));
+            if (ducked) v *= Math.Max(0, Math.Min(1, duckLevel / 100.0));
+            foreach (var m in new[] { MediaA, MediaB })
+            {
+                m.Volume = v;
+                m.IsMuted = !audioEnabled;
+            }
+        }
+
+        public void Clear()
+        {
+            _generation++;
+            _current = null;
+            SafeStop(MediaA, _generation);
+            SafeStop(MediaB, _generation);
+            ColorLayer.Background = Brushes.Black;
+            ColorLayer.Opacity = 1;
+        }
+
+        private static void SafeStop(MediaElement m, int gen)
+        {
+            try { m.Stop(); m.Source = null; } catch { }
+            m.Opacity = 0;
+            ((TranslateTransform)m.RenderTransform).X = 0;
+        }
+
+        private void AnimateOpacity(DependencyObject target, double from, double to, double seconds, int gen, Action completed)
+        {
+            var anim = new DoubleAnimation(from, to, TimeSpan.FromSeconds(seconds))
+            {
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseInOut }
+            };
+            if (completed != null)
+                anim.Completed += (s, e) => { if (gen == _generation) completed(); };
+            if (target is UIElement el) el.BeginAnimation(UIElement.OpacityProperty, anim);
+        }
+    }
+}

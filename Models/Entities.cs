@@ -1,0 +1,261 @@
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
+
+namespace StarStage.Models
+{
+    public enum CueType
+    {
+        Video = 0,
+        Image = 1,
+        Audio = 2,
+        Sfx = 3,
+        Color = 4,
+        External = 5
+    }
+
+    public enum CueAction
+    {
+        Media = 0,
+        LaunchApp = 1,
+        ActivateWindow = 2,
+        SendKeys = 3,
+        MediaControl = 4,
+        PptOpen = 5,
+        PptControl = 6,
+        WindowCapture = 7,
+        LotteryControl = 8
+    }
+
+    public enum TransitionType
+    {
+        Cut = 0,
+        Fade = 1,
+        Slide = 2
+    }
+
+    public static class CueTypes
+    {
+        public static string Label(CueType t) => t switch
+        {
+            CueType.Video => "视频",
+            CueType.Image => "图片",
+            CueType.Audio => "音乐",
+            CueType.Sfx => "音效",
+            CueType.Color => "纯色",
+            CueType.External => "联动",
+            _ => "?"
+        };
+
+        public static string ResourceKey(CueType t) => t switch
+        {
+            CueType.Video => "CueVideo",
+            CueType.Image => "CueImage",
+            CueType.Audio => "CueAudio",
+            CueType.Sfx => "CueSfx",
+            CueType.External => "Accent",
+            _ => "CueColor"
+        };
+
+        public static string ActionLabel(CueAction a) => a switch
+        {
+            CueAction.Media => "媒体播放/上屏",
+            CueAction.LaunchApp => "启动/激活程序",
+            CueAction.ActivateWindow => "激活窗口",
+            CueAction.SendKeys => "发送按键",
+            CueAction.MediaControl => "音乐播放器控制",
+            CueAction.PptOpen => "打开并放映PPT",
+            CueAction.PptControl => "PPT翻页/控制",
+            CueAction.WindowCapture => "窗口画面投屏",
+            CueAction.LotteryControl => "年会抽奖系统控制",
+            _ => "?"
+        };
+    }
+
+    /// <summary>按页内位置自动分配的广播快捷键（保留 P 暂停、Space 切播、Shift 闪避）</summary>
+    public static class BroadcastKeys
+    {
+        public static readonly string[] Keys =
+        {
+            "A","B","C","D","E","F",
+            "G","H","I","J","K","L",
+            "M","N","O","Q","R","S",
+            "T","U","V","W","X","Y"
+        };
+
+        public static string At(int slot) => slot >= 0 && slot < Keys.Length ? Keys[slot] : "";
+    }
+
+    public class CueItem : INotifyPropertyChanged
+    {
+        public string Id { get; set; } = Guid.NewGuid().ToString("N");
+        public string Title { get; set; } = "";
+        public string FilePath { get; set; } = "";
+        public CueType Type { get; set; } = CueType.Sfx;
+        public string HotKey { get; set; } = "";
+        public int Volume { get; set; } = 85;
+        public int FadeInMs { get; set; } = 120;
+        public int FadeOutMs { get; set; } = 600;
+        public int StartOffsetMs { get; set; } = 0;
+        public bool Loop { get; set; } = false;
+        public bool Locked { get; set; } = false;
+        public bool Highlight { get; set; } = false;
+        public string ColorHex { get; set; } = "#000000";
+        public string Note { get; set; } = "";
+        public double DurationSec { get; set; } = 0;
+
+        // 外部联动（年会抽奖系统 / 音乐播放器 / PPT / 任意程序窗口）
+        public CueAction Action { get; set; } = CueAction.Media;
+        public string ActionTarget { get; set; } = "";
+        public string ActionParam { get; set; } = "";
+
+        private bool _isPlaying;
+        [System.Text.Json.Serialization.JsonIgnore]
+        public bool IsPlaying
+        {
+            get => _isPlaying;
+            set { if (_isPlaying != value) { _isPlaying = value; OnPropertyChanged(); } }
+        }
+
+        private double _progress;
+        [System.Text.Json.Serialization.JsonIgnore]
+        public double Progress
+        {
+            get => _progress;
+            set { if (Math.Abs(_progress - value) > 0.001) { _progress = value; OnPropertyChanged(); } }
+        }
+
+        public CueItem Clone()
+        {
+            return new CueItem
+            {
+                Id = Guid.NewGuid().ToString("N"),
+                Title = Title, FilePath = FilePath, Type = Type, HotKey = HotKey,
+                Volume = Volume, FadeInMs = FadeInMs, FadeOutMs = FadeOutMs,
+                StartOffsetMs = StartOffsetMs, Loop = Loop, Locked = Locked,
+                Highlight = Highlight, ColorHex = ColorHex, Note = Note, DurationSec = DurationSec,
+                Action = Action, ActionTarget = ActionTarget, ActionParam = ActionParam
+            };
+        }
+
+        public event PropertyChangedEventHandler PropertyChanged;
+        private void OnPropertyChanged([CallerMemberName] string name = null)
+            => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+    }
+
+    public class BoardPage
+    {
+        public string Id { get; set; } = Guid.NewGuid().ToString("N");
+        public string Name { get; set; } = "新页面";
+        public string Note { get; set; } = "";
+        public int Columns { get; set; } = 6;
+        public int Rows { get; set; } = 4;
+        public List<CueItem> Slots { get; set; } = NewSlots();
+
+        public static List<CueItem> NewSlots()
+        {
+            var list = new List<CueItem>(24);
+            for (int i = 0; i < 24; i++) list.Add(null);
+            return list;
+        }
+
+        public int SlotCount => Columns * Rows;
+
+        public CueItem Get(int index)
+            => index >= 0 && index < Slots.Count ? Slots[index] : null;
+
+        public void Set(int index, CueItem cue)
+        {
+            while (Slots.Count <= index) Slots.Add(null);
+            Slots[index] = cue;
+        }
+
+        public BoardPage Clone()
+        {
+            var p = new BoardPage
+            {
+                Id = Guid.NewGuid().ToString("N"),
+                Name = Name + " (副本)",
+                Note = Note,
+                Columns = Columns,
+                Rows = Rows,
+                Slots = NewSlots()
+            };
+            for (int i = 0; i < Math.Min(Slots.Count, 24); i++)
+                p.Slots[i] = Slots[i]?.Clone();
+            return p;
+        }
+    }
+
+    public class SceneProfile
+    {
+        public string Id { get; set; } = Guid.NewGuid().ToString("N");
+        public string Name { get; set; } = "年会庆典";
+        public string ThemeKey { get; set; } = "gala";
+        public string Description { get; set; } = "";
+        public List<string> PageIds { get; set; } = new List<string>();
+        public bool AudioFollowVideo { get; set; } = false;
+    }
+
+    public class WorkspaceData
+    {
+        public int SchemaVersion { get; set; } = 1;
+        public string ActiveSceneId { get; set; } = "scene-gala";
+        public string ActivePageId { get; set; } = "page-gala-open";
+        public string ThemeKey { get; set; } = "gala";
+        public string CustomAccent { get; set; } = "#4DA6FF";
+
+        public TransitionType Transition { get; set; } = TransitionType.Fade;
+        public int TransitionMs { get; set; } = 450;
+        public int MasterVolume { get; set; } = 90;
+        public int MusicVolume { get; set; } = 80;
+        public int SfxVolume { get; set; } = 90;
+        public int DuckLevel { get; set; } = 25;
+        public int DuckFadeMs { get; set; } = 400;
+        public int MaxMultiPlay { get; set; } = 5;
+        public bool BroadcastHotkeys { get; set; } = true;
+        public bool MultiPlayMode { get; set; } = false;
+        public bool AutoPlayNext { get; set; } = false;
+        public bool ManualNext { get; set; } = false;
+        public bool FadeOnStop { get; set; } = true;
+        public bool AudioFollowVideo { get; set; } = false;
+        public int OutputScreenIndex { get; set; } = 0;
+        public bool ShowOverlay { get; set; } = true;
+        public string OverlayText { get; set; } = "";
+        public bool ShowTimer { get; set; } = false;
+        public int TimerSeconds { get; set; } = 300;
+
+        // 主素材：节目视频播放完成后自动无缝切到此素材循环播放
+        public string MasterVideoPath { get; set; } = "";
+        public bool MasterAutoSwitch { get; set; } = true;
+
+        // 手机网页遥控（同 WiFi）
+        public bool RemoteEnabled { get; set; } = true;
+        public int RemotePort { get; set; } = 8866;
+
+        // 联网：自动检查更新（GitHub Releases）
+        public bool AutoUpdateCheck { get; set; } = true;
+
+        // 外部程序关联
+        public string LotteryExePath { get; set; } = "";
+        public string LotteryMusicDir { get; set; } = "";
+        public string LotteryStartKey { get; set; } = "F5";
+        public string LotteryStopKey { get; set; } = "F6";
+        public string PlayerExePath { get; set; } = "";
+        public string DefaultPptPath { get; set; } = "";
+        public string CaptureTitleKeyword { get; set; } = "PowerPoint";
+        public bool SoftwareRender { get; set; } = false;
+
+        public List<BoardPage> Pages { get; set; } = new List<BoardPage>();
+        public List<SceneProfile> Scenes { get; set; } = new List<SceneProfile>();
+    }
+
+    public class ThemeDefinition
+    {
+        public string Key { get; set; }
+        public string Name { get; set; }
+        public string Scenario { get; set; }
+        public Dictionary<string, string> Colors { get; set; } = new Dictionary<string, string>();
+    }
+}

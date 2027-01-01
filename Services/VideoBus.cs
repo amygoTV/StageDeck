@@ -1,0 +1,243 @@
+using System;
+using System.IO;
+using System.Windows.Media.Imaging;
+using StarStage.Models;
+using StarStage.Views;
+
+namespace StarStage.Services
+{
+    /// <summary>
+    /// vMix 风格 Preview / Program 双总线：
+    /// 预览选源 → CUT/空格推上节目输出；支持 GO 一键直推、硬切/淡入淡出/滑动转场、黑场、声音跟随/锁定
+    /// </summary>
+    public sealed class VideoBus
+    {
+        public static VideoBus Instance { get; } = new VideoBus();
+
+        public event Action<CueItem> PreviewChanged;
+        public event Action<CueItem> ProgramChanged;
+        public event Action<string> StatusMessage;
+
+        private VideoSurface _monitor;
+        private VideoSurface _output;
+        private VideoSurface _previewSurface;
+        private OutputWindow _outputWindow;
+        private bool _monitorEndSub, _outputEndSub;
+        private bool _endHandled;
+
+        private TransitionType _transition = TransitionType.Fade;
+        private int _transitionMs = 450;
+        private int _masterVolume = 90;
+        private bool _audioFollowVideo = false;
+        private bool _ducked = false;
+        private int _duckLevel = 25;
+
+        public CueItem PreviewCue { get; private set; }
+        public CueItem ProgramCue { get; private set; }
+        public bool IsOutputOpen => _outputWindow != null && _outputWindow.IsLoaded;
+        public bool IsCapturing { get; private set; }
+
+        private VideoBus()
+        {
+            ExternalLinkService.Instance.CaptureRequested += OnCaptureRequested;
+        }
+
+        private void OnCaptureRequested(string keyword)
+        {
+            if (string.IsNullOrEmpty(keyword))
+                StopCapture();
+            else
+                StartCapture(keyword);
+        }
+
+        public void StartCapture(string titleKeyword)
+        {
+            IsCapturing = true;
+            ExternalLinkService.Instance.StartCapture(titleKeyword, OnCaptureFrame,
+                msg => StatusMessage?.Invoke(msg));
+            StatusMessage?.Invoke($"开始捕获窗口画面：{titleKeyword}");
+        }
+
+        public void StopCapture()
+        {
+            IsCapturing = false;
+            ExternalLinkService.Instance.StopCapture();
+            _monitor?.ClearCapture();
+            _output?.ClearCapture();
+            StatusMessage?.Invoke("已停止窗口捕获");
+        }
+
+        private void OnCaptureFrame(BitmapSource frame)
+        {
+            _monitor?.SetCapture(frame);
+            _output?.SetCapture(frame);
+        }
+
+        public void Bind(VideoSurface monitor, VideoSurface previewSurface)
+        {
+            _monitor = monitor;
+            _previewSurface = previewSurface;
+            if (_monitor != null)
+            {
+                _monitor.MediaError += msg => StatusMessage?.Invoke(msg);
+                if (!_monitorEndSub) { _monitor.ProgramEnded += OnSurfaceEnded; _monitorEndSub = true; }
+            }
+            if (_previewSurface != null) _previewSurface.MediaError += msg => StatusMessage?.Invoke(msg);
+            _monitor?.Clear();
+            _previewSurface?.Clear();
+        }
+
+        public void BindOutput(OutputWindow window, VideoSurface outputSurface)
+        {
+            _outputWindow = window;
+            _output = outputSurface;
+            if (_output != null)
+            {
+                if (!_outputEndSub) { _output.ProgramEnded += OnSurfaceEnded; _outputEndSub = true; }
+                _output.Show(ProgramCue, TransitionType.Cut, 0, false, _masterVolume, _audioFollowVideo, _ducked, _duckLevel);
+                _outputWindow.UpdateOverlay(ProgramCue);
+            }
+        }
+
+        public void UnbindOutput()
+        {
+            _outputWindow = null;
+            _output = null;
+        }
+
+        public void ApplySettings(WorkspaceData d)
+        {
+            _transition = d.Transition;
+            _transitionMs = d.TransitionMs;
+            _masterVolume = d.MasterVolume;
+            _audioFollowVideo = d.AudioFollowVideo;
+            RefreshAudio();
+        }
+
+        public void SetMasterVolume(int volume)
+        {
+            _masterVolume = Math.Max(0, Math.Min(100, volume));
+            RefreshAudio();
+        }
+
+        public void SetAudioFollowVideo(bool on)
+        {
+            _audioFollowVideo = on;
+            RefreshAudio();
+        }
+
+        public void SetDuck(bool on, int duckLevel)
+        {
+            _ducked = on;
+            _duckLevel = duckLevel;
+            RefreshAudio();
+        }
+
+        public void RefreshAudio()
+        {
+            _monitor?.ApplyAudio(_masterVolume, _audioFollowVideo, _ducked, _duckLevel);
+            _output?.ApplyAudio(_masterVolume, _audioFollowVideo, _ducked, _duckLevel);
+        }
+
+        public void SetPreview(CueItem cue)
+        {
+            if (cue == null || cue.Locked) return;
+            if (cue.Type != CueType.Video && cue.Type != CueType.Image && cue.Type != CueType.Color) return;
+            PreviewCue = cue;
+            _previewSurface?.Show(cue, TransitionType.Cut, 0, false, _masterVolume, false, false, 100);
+            PreviewChanged?.Invoke(cue);
+        }
+
+        /// <summary>空格 / CUT：把预览推上节目输出</summary>
+        public CueItem Take()
+        {
+            if (PreviewCue == null)
+            {
+                StatusMessage?.Invoke("预览区为空：先点选视频/图片/纯色按钮加载到预览");
+                return null;
+            }
+            return QuickPlay(PreviewCue);
+        }
+
+        /// <summary>GO：直接把指定源推上节目输出</summary>
+        public CueItem QuickPlay(CueItem cue)
+        {
+            if (cue == null || cue.Locked) return null;
+            if (cue.Type != CueType.Video && cue.Type != CueType.Image && cue.Type != CueType.Color) return null;
+            ProgramCue = cue;
+            PreviewCue = cue;
+            ShowToSurfaces(cue, true);
+            _previewSurface?.Show(cue, TransitionType.Cut, 0, false, _masterVolume, false, false, 100);
+            ProgramChanged?.Invoke(cue);
+            PreviewChanged?.Invoke(cue);
+            return cue;
+        }
+
+        public void Blackout()
+        {
+            var black = new CueItem { Title = "黑场", Type = CueType.Color, ColorHex = "#000000" };
+            ProgramCue = black;
+            ShowToSurfaces(black, true);
+            ProgramChanged?.Invoke(black);
+            StatusMessage?.Invoke("已切至黑场");
+        }
+
+        public void RefreshProgram()
+        {
+            if (ProgramCue == null) return;
+            ShowToSurfaces(ProgramCue, false);
+        }
+
+        /// <summary>节目画面（监视器/输出窗）任一播放到结尾时触发；监视器与输出窗同播一路，只处理一次</summary>
+        private void OnSurfaceEnded()
+        {
+            if (_endHandled) return; // 双画面同时到结尾，去重
+            var d = WorkspaceStore.Instance.Data;
+            if (!d.MasterAutoSwitch) return;
+            if (string.IsNullOrWhiteSpace(d.MasterVideoPath) || !File.Exists(d.MasterVideoPath)) return;
+            _endHandled = true;
+            GoMaster(true);
+        }
+
+        /// <summary>切到主素材（自动/手动统一入口），淡入淡出无缝衔接；视频循环播放，图片驻留显示</summary>
+        public CueItem GoMaster(bool auto)
+        {
+            var d = WorkspaceStore.Instance.Data;
+            if (string.IsNullOrWhiteSpace(d.MasterVideoPath) || !File.Exists(d.MasterVideoPath))
+            {
+                if (!auto) StatusMessage?.Invoke("未设置主素材：请在 设置 → 主素材 中选择图片或视频文件");
+                return null;
+            }
+            if (ProgramCue != null && ProgramCue.Type != CueType.Audio && ProgramCue.Type != CueType.Sfx &&
+                string.Equals(Path.GetFullPath(ProgramCue.FilePath), Path.GetFullPath(d.MasterVideoPath), StringComparison.OrdinalIgnoreCase))
+                return ProgramCue; // 已在主素材上，避免重复切换
+
+            string ext = Path.GetExtension(d.MasterVideoPath).ToLowerInvariant();
+            bool isImage = ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".bmp" || ext == ".gif" || ext == ".webp" || ext == ".tif" || ext == ".tiff";
+            var master = new CueItem
+            {
+                Title = "主素材",
+                Type = isImage ? CueType.Image : CueType.Video,
+                FilePath = d.MasterVideoPath,
+                Loop = !isImage,
+                Volume = 100
+            };
+            ProgramCue = master;
+            PreviewCue = master;
+            ShowToSurfaces(master, true);
+            _previewSurface?.Show(master, TransitionType.Cut, 0, false, _masterVolume, false, false, 100);
+            ProgramChanged?.Invoke(master);
+            PreviewChanged?.Invoke(master);
+            StatusMessage?.Invoke(auto ? "节目视频播放完毕，已无缝切换到主素材" : "已切至主素材");
+            return master;
+        }
+
+        private void ShowToSurfaces(CueItem cue, bool animate)
+        {
+            _endHandled = false;
+            _monitor?.Show(cue, _transition, _transitionMs, animate, _masterVolume, _audioFollowVideo, _ducked, _duckLevel);
+            _output?.Show(cue, _transition, _transitionMs, animate, _masterVolume, _audioFollowVideo, _ducked, _duckLevel);
+            _outputWindow?.UpdateOverlay(cue);
+        }
+    }
+}

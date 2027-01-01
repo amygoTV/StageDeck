@@ -1,0 +1,302 @@
+<Window x:Class="StarStage.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="clr-namespace:StarStage.Views"
+        Title="星幕控屏 · StageDeck" Icon="Resources/icon.ico" Width="1460" Height="880" MinWidth="1200" MinHeight="700"
+        WindowStartupLocation="CenterScreen" Background="{DynamicResource BgRoot}"
+        PreviewKeyDown="Window_PreviewKeyDown" PreviewKeyUp="Window_PreviewKeyUp"
+        AllowDrop="True" Drop="Window_Drop">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="58"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="28"/>
+        </Grid.RowDefinitions>
+
+        <!-- ===== 顶栏：使用场景 + 主题配色 + 输出 ===== -->
+        <Border Grid.Row="0" Background="{DynamicResource BgHeader}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="0,0,0,1">
+            <Grid Margin="14,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Width="6" Height="30" Background="{DynamicResource Accent}" CornerRadius="2" Margin="0,0,10,0"/>
+                    <StackPanel>
+                        <TextBlock Text="星幕控屏" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
+                        <TextBlock Text="STAGEDECK · 现场音视频总控" FontSize="9.5" Foreground="{DynamicResource TextMuted}"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="10,0">
+                    <TextBlock Text="使用场景" Foreground="{DynamicResource TextSecondary}" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <ComboBox x:Name="cbScene" Width="140" Style="{DynamicResource DarkCombo}" SelectionChanged="cbScene_SelectionChanged"/>
+                    <TextBlock Text="主题配色" Foreground="{DynamicResource TextSecondary}" FontSize="12" VerticalAlignment="Center" Margin="16,0,6,0"/>
+                    <ComboBox x:Name="cbTheme" Width="126" Style="{DynamicResource DarkCombo}" SelectionChanged="cbTheme_SelectionChanged"/>
+                    <Button x:Name="btnCustomColor" Content="自定义色" Style="{DynamicResource ToolButton}" Margin="8,0,0,0" Click="btnCustomColor_Click" ToolTip="设置自定义强调色"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="btnOutput" Content="全屏输出 F2" Style="{DynamicResource AccentButton}" Click="btnOutput_Click"/>
+                    <Button x:Name="btnBlackout" Content="黑场 F3" Style="{DynamicResource ToolButton}" Margin="6,0,0,0" Click="btnBlackout_Click"/>
+                    <Button x:Name="btnSave" Content="保存 F5" Style="{DynamicResource ToolButton}" Margin="6,0,0,0" Click="btnSave_Click"/>
+                    <Button x:Name="btnHelp" Content="快捷键 F1" Style="{DynamicResource ToolButton}" Margin="6,0,0,0" Click="btnHelp_Click"/>
+                    <Button x:Name="btnSettings" Content="设置" Style="{DynamicResource ToolButton}" Margin="6,0,0,0" Click="btnSettings_Click"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ===== 主工作区 ===== -->
+        <Grid Grid.Row="1" Margin="10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="296"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="276"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- 左：Preview / Program 双总线 -->
+            <Grid Grid.Column="0" Margin="0,0,10,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="176"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <Border Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="8">
+                    <Grid>
+                        <Grid.RowDefinitions><RowDefinition Height="26"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                        <Border Background="{DynamicResource BgCard}" CornerRadius="7,7,0,0">
+                            <DockPanel Margin="9,0">
+                                <Border Width="8" Height="8" Background="{DynamicResource PreviewColor}" CornerRadius="4" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                                <TextBlock Text="PREVIEW · 预览" Foreground="{DynamicResource PreviewColor}" FontSize="11.5" FontWeight="Bold" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="lblPreview" Text="未选源" Foreground="{DynamicResource TextMuted}" FontSize="10.5" HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            </DockPanel>
+                        </Border>
+                        <views:VideoSurface x:Name="previewSurface" Grid.Row="1"/>
+                    </Grid>
+                </Border>
+
+                <Border Grid.Row="1" Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="8" Padding="9" Margin="0,8,0,0">
+                    <StackPanel>
+                        <TextBlock Text="转场与音频策略" Style="{DynamicResource SectionTitle}"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="78"/></Grid.ColumnDefinitions>
+                            <ComboBox x:Name="cbTransition" Style="{DynamicResource DarkCombo}" SelectionChanged="cbTransition_SelectionChanged">
+                                <ComboBoxItem Content="硬切 Cut"/>
+                                <ComboBoxItem Content="淡入淡出 Fade"/>
+                                <ComboBoxItem Content="滑动 Slide"/>
+                            </ComboBox>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="6,0,0,0">
+                                <TextBox x:Name="tbTransitionMs" Width="46" Style="{DynamicResource DarkTextBox}" Text="450" TextChanged="tbTransitionMs_TextChanged"/>
+                                <TextBlock Text="ms" Foreground="{DynamicResource TextMuted}" FontSize="10" VerticalAlignment="Center" Margin="3,0,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                        <CheckBox x:Name="chkAudioFollowVideo" Content="视频声音跟随画面输出（关闭=视频静音，独立播放音乐）"
+                                  Foreground="{DynamicResource TextSecondary}" FontSize="11" Margin="0,8,0,0"
+                                  Checked="chkAudioFollowVideo_Changed" Unchecked="chkAudioFollowVideo_Changed"/>
+                    </StackPanel>
+                </Border>
+
+                <Grid Grid.Row="2" Margin="0,8,0,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <Button x:Name="btnCut" Content="CUT 切播  [Space]" Style="{DynamicResource AccentButton}" FontSize="12.5" Padding="6,9" Margin="0,0,4,0" Click="btnCut_Click"/>
+                    <Button x:Name="btnGo" Grid.Column="1" Content="GO 直推" Style="{DynamicResource ToolButton}" FontSize="12.5" Padding="6,9" Margin="4,0,4,0" Click="btnGo_Click"/>
+                    <Button x:Name="btnMaster" Grid.Column="2" Content="主素材" Style="{DynamicResource ToolButton}" FontSize="12.5" Padding="6,9" Margin="4,0,0,0"
+                            Click="btnMaster_Click" ToolTip="切到主素材（图片驻留 / 视频循环）；节目视频播完后也会自动切到设置中指定的主素材"/>
+                </Grid>
+
+                <Border Grid.Row="3" Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource ProgramColor}" BorderThickness="1" CornerRadius="8" Margin="0,8,0,0">
+                    <Grid>
+                        <Grid.RowDefinitions><RowDefinition Height="26"/><RowDefinition Height="*"/><RowDefinition Height="26"/></Grid.RowDefinitions>
+                        <Border Background="{DynamicResource BgCard}" CornerRadius="7,7,0,0">
+                            <DockPanel Margin="9,0">
+                                <Border Width="8" Height="8" Background="{DynamicResource ProgramColor}" CornerRadius="4" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                                <TextBlock Text="PROGRAM · 节目输出" Foreground="{DynamicResource ProgramColor}" FontSize="11.5" FontWeight="Bold" VerticalAlignment="Center"/>
+                            </DockPanel>
+                        </Border>
+                        <views:VideoSurface x:Name="monitorSurface" Grid.Row="1"/>
+                        <Border Grid.Row="2" Background="{DynamicResource BgCard}" CornerRadius="0,0,7,7">
+                            <TextBlock x:Name="lblProgram" Text="待机（黑场）" Foreground="{DynamicResource TextSecondary}" FontSize="10.5" VerticalAlignment="Center" Margin="9,0" TextTrimming="CharacterEllipsis"/>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- 中：页面 + 工具栏 + Cue 按钮垫 -->
+            <Grid Grid.Column="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <Border Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="8" Padding="7">
+                    <DockPanel>
+                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                            <Button Content="+ 新页" Style="{DynamicResource ToolButton}" Padding="8,4" Click="btnAddPage_Click"/>
+                            <Button Content="复制页" Style="{DynamicResource ToolButton}" Padding="8,4" Margin="4,0,0,0" Click="btnDupPage_Click"/>
+                            <Button Content="删除页" Style="{DynamicResource ToolButton}" Padding="8,4" Margin="4,0,0,0" Click="btnDelPage_Click"/>
+                        </StackPanel>
+                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Margin="0,0,8,0">
+                            <WrapPanel x:Name="pageTabs" Orientation="Horizontal" VerticalAlignment="Center"/>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Border>
+
+                <Border Grid.Row="1" Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="8" Padding="7" Margin="0,7,0,0">
+                    <WrapPanel x:Name="boardTools" Orientation="Horizontal">
+                        <ToggleButton x:Name="tglMultiPlay" Content="多曲套播" Style="{DynamicResource ToggleChip}" Click="tglOption_Click"/>
+                        <ToggleButton x:Name="tglAutoNext" Content="自动连播" Style="{DynamicResource ToggleChip}" Margin="5,0,0,0" Click="tglOption_Click"/>
+                        <ToggleButton x:Name="tglManualNext" Content="手动连播" Style="{DynamicResource ToggleChip}" Margin="5,0,0,0" Click="tglOption_Click"/>
+                        <ToggleButton x:Name="tglFadeStop" Content="淡出停止" Style="{DynamicResource ToggleChip}" Margin="5,0,0,0" Click="tglOption_Click"/>
+                        <ToggleButton x:Name="tglDuck" Content="解说闪避 [Shift]" Style="{DynamicResource ToggleChip}" Margin="5,0,0,0" Click="tglDuck_Click"/>
+                        <Button x:Name="btnStopAll" Content="停止全部 [\]" Style="{DynamicResource ToolButton}" Margin="5,0,0,0" Click="btnStopAll_Click"/>
+                        <Button x:Name="btnPause" Content="暂停 [P]" Style="{DynamicResource ToolButton}" Margin="5,0,0,0" Click="btnPause_Click"/>
+                        <Separator Width="1" Height="20" Background="{DynamicResource Border}" Margin="7,0"/>
+                        <Button Content="导入素材" Style="{DynamicResource ToolButton}" Click="btnImport_Click"/>
+                        <Button Content="扫描素材目录" Style="{DynamicResource ToolButton}" Margin="5,0,0,0" Click="btnScanMaterials_Click"/>
+                        <Button Content="选听页 [F4]" Style="{DynamicResource ToolButton}" Margin="5,0,0,0" Click="btnAudition_Click"/>
+                        <Button Content="联动按钮" Style="{DynamicResource ToolButton}" Margin="5,0,0,0" Click="btnAddExternal_Click"/>
+                    </WrapPanel>
+                </Border>
+
+                <Border Grid.Row="2" Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="8" Margin="0,7,0,0" Padding="7">
+                    <UniformGrid x:Name="cueGrid" Columns="6" Rows="4"/>
+                </Border>
+
+                <Border Grid.Row="3" Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="8" Padding="6,5" Margin="0,7,0,0">
+                    <DockPanel>
+                        <TextBlock Text="本页备注" Foreground="{DynamicResource TextMuted}" FontSize="11" VerticalAlignment="Center" Margin="5,0,8,0" DockPanel.Dock="Left"/>
+                        <TextBox x:Name="tbPageNote" Style="{DynamicResource DarkTextBox}" TextChanged="tbPageNote_TextChanged"/>
+                    </DockPanel>
+                </Border>
+            </Grid>
+
+            <!-- 右：混音 / 输出 / 联动 -->
+            <TabControl Grid.Column="2" Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource Border}" Margin="0">
+                <TabControl.Resources>
+                    <Style TargetType="TabItem">
+                        <Setter Property="Background" Value="{DynamicResource BgCard}"/>
+                        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
+                        <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
+                        <Setter Property="Padding" Value="10,5"/>
+                        <Setter Property="FontSize" Value="11.5"/>
+                    </Style>
+                </TabControl.Resources>
+
+                <!-- 混音 -->
+                <TabItem Header="混音 / 音效">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="10">
+                        <StackPanel>
+                            <TextBlock Text="主输出电平" Style="{DynamicResource SectionTitle}"/>
+                            <Grid><Slider x:Name="sldMaster" Minimum="0" Maximum="100" ValueChanged="sldVolume_ValueChanged"/><TextBlock x:Name="lblMaster" Width="34" TextAlignment="Right" Foreground="{DynamicResource Accent}" FontSize="11" VerticalAlignment="Center"/></Grid>
+                            <TextBlock Text="背景音乐" Style="{DynamicResource SectionTitle}" Margin="0,10,0,0"/>
+                            <Grid><Slider x:Name="sldMusic" Minimum="0" Maximum="100" ValueChanged="sldVolume_ValueChanged"/><TextBlock x:Name="lblMusic" Width="34" TextAlignment="Right" Foreground="{DynamicResource CueAudio}" FontSize="11" VerticalAlignment="Center"/></Grid>
+                            <TextBlock Text="音效垫" Style="{DynamicResource SectionTitle}" Margin="0,10,0,0"/>
+                            <Grid><Slider x:Name="sldSfx" Minimum="0" Maximum="100" ValueChanged="sldVolume_ValueChanged"/><TextBlock x:Name="lblSfx" Width="34" TextAlignment="Right" Foreground="{DynamicResource CueSfx}" FontSize="11" VerticalAlignment="Center"/></Grid>
+
+                            <Separator Background="{DynamicResource Border}" Margin="0,14,0,12"/>
+                            <TextBlock Text="语音闪避 / 解说" Style="{DynamicResource SectionTitle}"/>
+                            <TextBlock Text="按住 Shift 自动降低背景音，松开恢复" Foreground="{DynamicResource TextMuted}" FontSize="10.5" Margin="0,0,0,6"/>
+                            <Grid><TextBlock Text="闪避电平" Foreground="{DynamicResource TextSecondary}" FontSize="11" VerticalAlignment="Center"/><Slider x:Name="sldDuckLevel" Minimum="0" Maximum="100" Width="135" Margin="6,0" ValueChanged="sldDuck_ValueChanged"/><TextBlock x:Name="lblDuckLevel" Width="30" TextAlignment="Right" Foreground="{DynamicResource Accent}" FontSize="11" VerticalAlignment="Center"/></Grid>
+                            <Grid Margin="0,6,0,0"><TextBlock Text="淡化时长" Foreground="{DynamicResource TextSecondary}" FontSize="11" VerticalAlignment="Center"/><Slider x:Name="sldDuckFade" Minimum="80" Maximum="2000" Width="135" Margin="6,0" ValueChanged="sldDuck_ValueChanged"/><TextBlock x:Name="lblDuckFade" Width="30" TextAlignment="Right" Foreground="{DynamicResource Accent}" FontSize="11" VerticalAlignment="Center"/></Grid>
+
+                            <Separator Background="{DynamicResource Border}" Margin="0,14,0,12"/>
+                            <TextBlock Text="活动音频通道" Style="{DynamicResource SectionTitle}"/>
+                            <StackPanel x:Name="channelList"/>
+                            <TextBlock x:Name="lblNoChannel" Text="暂无播放中的音频" Foreground="{DynamicResource TextMuted}" FontSize="11" Margin="0,6"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <!-- 输出 -->
+                <TabItem Header="大屏输出">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="10">
+                        <StackPanel>
+                            <TextBlock Text="目标显示屏幕" Style="{DynamicResource SectionTitle}"/>
+                            <ComboBox x:Name="cbOutputScreen" Style="{DynamicResource DarkCombo}" SelectionChanged="cbOutputScreen_SelectionChanged"/>
+                            <TextBlock Text="建议双屏：主屏操作，扩展屏全屏输出；单屏时 Alt+Tab 切回" Foreground="{DynamicResource TextMuted}" FontSize="10" TextWrapping="Wrap" Margin="0,6,0,0"/>
+
+                            <Separator Background="{DynamicResource Border}" Margin="0,14,0,12"/>
+                            <CheckBox x:Name="chkOverlay" Content="大屏叠加字幕条" Foreground="{DynamicResource TextPrimary}" FontSize="12" Checked="chkOutputOption_Changed" Unchecked="chkOutputOption_Changed"/>
+                            <TextBox x:Name="tbOverlay" Style="{DynamicResource DarkTextBox}" Margin="0,6,0,0" ToolTip="留空则不显示字幕条" TextChanged="tbOverlay_TextChanged"/>
+
+                            <CheckBox x:Name="chkTimer" Content="大屏显示倒计时" Foreground="{DynamicResource TextPrimary}" FontSize="12" Margin="0,12,0,0" Checked="chkOutputOption_Changed" Unchecked="chkOutputOption_Changed"/>
+                            <Grid Margin="0,6,0,0">
+                                <TextBlock Text="时长（秒）" Foreground="{DynamicResource TextSecondary}" FontSize="11" VerticalAlignment="Center"/>
+                                <TextBox x:Name="tbTimerSec" Style="{DynamicResource DarkTextBox}" Width="70" Margin="6,0,0,0" Text="300" TextChanged="tbTimerSec_TextChanged"/>
+                                <Button Content="重置" Style="{DynamicResource ToolButton}" Padding="8,3" Margin="6,0,0,0" Click="btnResetTimer_Click"/>
+                            </Grid>
+
+                            <Separator Background="{DynamicResource Border}" Margin="0,14,0,12"/>
+                            <TextBlock Text="窗口画面实时投屏（PPT / 任意程序）" Style="{DynamicResource SectionTitle}"/>
+                            <TextBox x:Name="tbCaptureTitle" Style="{DynamicResource DarkTextBox}" Text="PowerPoint" ToolTip="窗口标题关键字"/>
+                            <Grid Margin="0,7,0,0">
+                                <Button Content="开始投屏" Style="{DynamicResource AccentButton}" Click="btnStartCapture_Click"/>
+                                <Button Content="停止" Style="{DynamicResource ToolButton}" Margin="6,0,0,0" Click="btnStopCapture_Click"/>
+                            </Grid>
+                            <TextBlock Text="先打开 PPT 放映或目标窗口，再点开始投屏；画面将映射到 PROGRAM 输出" Foreground="{DynamicResource TextMuted}" FontSize="10" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <!-- 联动 -->
+                <TabItem Header="外部联动">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="10">
+                        <StackPanel>
+                            <TextBlock Text="年会抽奖系统" Style="{DynamicResource SectionTitle}"/>
+                            <TextBlock x:Name="lblLotteryStatus" Text="检测中…" Foreground="{DynamicResource TextMuted}" FontSize="10.5" TextWrapping="Wrap"/>
+                            <Grid Margin="0,6,0,0">
+                                <Button Content="启动/激活" Style="{DynamicResource AccentButton}" Padding="8,5" Click="btnLaunchLottery_Click"/>
+                                <Button Content="导入备选音乐" Style="{DynamicResource ToolButton}" Padding="8,5" Margin="5,0,0,0" Click="btnImportLotteryMusic_Click"/>
+                            </Grid>
+                            <TextBlock Text="抽奖按键宏（与抽奖系统内快捷键保持一致）" Foreground="{DynamicResource TextMuted}" FontSize="10" Margin="0,8,0,3"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBox x:Name="tbLotteryStartKey" Style="{DynamicResource DarkTextBox}" Text="F5" ToolTip="开始抽奖按键，如 F5 / SPACE"/>
+                                <TextBox x:Name="tbLotteryStopKey" Style="{DynamicResource DarkTextBox}" Text="F6" Margin="5,0,0,0" ToolTip="停止抽奖按键，如 F6 / SPACE"/>
+                            </Grid>
+                            <Grid Margin="0,5,0,0">
+                                <Button Content="开始抽奖" Style="{DynamicResource ToolButton}" Padding="8,4" Click="btnLotteryStart_Click"/>
+                                <Button Content="停止抽奖" Style="{DynamicResource ToolButton}" Padding="8,4" Margin="5,0,0,0" Click="btnLotteryStop_Click"/>
+                            </Grid>
+
+                            <Separator Background="{DynamicResource Border}" Margin="0,13,0,10"/>
+                            <TextBlock Text="音乐播放器（系统媒体键）" Style="{DynamicResource SectionTitle}"/>
+                            <WrapPanel>
+                                <Button Content="播放/暂停" Style="{DynamicResource ToolButton}" Padding="8,4" Click="btnMediaKey_Click" Tag="playpause"/>
+                                <Button Content="上一曲" Style="{DynamicResource ToolButton}" Padding="8,4" Margin="4,0,0,0" Click="btnMediaKey_Click" Tag="prev"/>
+                                <Button Content="下一曲" Style="{DynamicResource ToolButton}" Padding="8,4" Margin="4,0,0,0" Click="btnMediaKey_Click" Tag="next"/>
+                                <Button Content="静音" Style="{DynamicResource ToolButton}" Padding="8,4" Margin="4,0,0,0" Click="btnMediaKey_Click" Tag="mute"/>
+                            </WrapPanel>
+                            <Button Content="启动/激活播放器" Style="{DynamicResource ToolButton}" Padding="8,4" Margin="0,6,0,0" Click="btnLaunchPlayer_Click"/>
+
+                            <Separator Background="{DynamicResource Border}" Margin="0,13,0,10"/>
+                            <TextBlock Text="PowerPoint 演示" Style="{DynamicResource SectionTitle}"/>
+                            <Button Content="打开并放映 PPT…" Style="{DynamicResource AccentButton}" Padding="8,5" Click="btnOpenPpt_Click"/>
+                            <WrapPanel Margin="0,6,0,0">
+                                <Button Content="下一页" Style="{DynamicResource ToolButton}" Padding="8,4" Click="btnPptCmd_Click" Tag="next"/>
+                                <Button Content="上一页" Style="{DynamicResource ToolButton}" Padding="8,4" Margin="4,0,0,0" Click="btnPptCmd_Click" Tag="prev"/>
+                                <Button Content="首页" Style="{DynamicResource ToolButton}" Padding="8,4" Margin="4,0,0,0" Click="btnPptCmd_Click" Tag="first"/>
+                                <Button Content="结束放映" Style="{DynamicResource ToolButton}" Padding="8,4" Margin="4,0,0,0" Click="btnPptCmd_Click" Tag="end"/>
+                            </WrapPanel>
+                            <Button Content="联动与路径设置…" Style="{DynamicResource ToolButton}" Padding="8,5" Margin="0,12,0,0" Click="btnSettings_Click"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+            </TabControl>
+        </Grid>
+
+        <!-- ===== 状态栏 ===== -->
+        <Border Grid.Row="2" Background="{DynamicResource BgHeader}" BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0">
+            <DockPanel Margin="12,0">
+                <TextBlock x:Name="lblStatus" Text="就绪" Foreground="{DynamicResource TextSecondary}" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="Space 切播  ·  A–Y 触发按钮  ·  Shift 解说闪避  ·  F1 帮助" Foreground="{DynamicResource TextMuted}" FontSize="10.5" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>
