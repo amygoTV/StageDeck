@@ -283,6 +283,20 @@
                             <Separator Background="{DynamicResource Border}" Margin="0,14,0,12"/>
                             <CheckBox x:Name="chkOverlay" Content="大屏叠加字幕条" Foreground="{DynamicResource TextPrimary}" FontSize="12" Checked="chkOutputOption_Changed" Unchecked="chkOutputOption_Changed"/>
                             <TextBox x:Name="tbOverlay" Style="{DynamicResource DarkTextBox}" Margin="0,6,0,0" ToolTip="留空则不显示字幕条" TextChanged="tbOverlay_TextChanged"/>
+                            <Grid Margin="0,6,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="64"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="34"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="字号 (12-120)" Foreground="{DynamicResource TextSecondary}" FontSize="11" VerticalAlignment="Center"/>
+                                <TextBox x:Name="tbOverlaySize" Grid.Column="1" Style="{DynamicResource DarkTextBox}" Margin="6,0,0,0" Text="26" TextChanged="tbOverlaySize_TextChanged"/>
+                                <TextBlock Text="颜色" Grid.Column="2" Foreground="{DynamicResource TextSecondary}" FontSize="11" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                <Button x:Name="btnOverlayColor" Grid.Column="3" Style="{DynamicResource ToolButton}" Padding="0" Height="24" Margin="6,0,0,0" Background="White" ToolTip="点击选择字幕颜色" Click="btnOverlayColor_Click"/>
+                                <TextBlock Grid.Column="4" Text="点色块选色" Foreground="{DynamicResource TextMuted}" FontSize="10" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                            </Grid>
+                            <Grid Margin="0,5,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="38"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="位置（0%顶部 → 100%底部）" Foreground="{DynamicResource TextSecondary}" FontSize="11" VerticalAlignment="Center"/>
+                                <Slider x:Name="sldOverlayPos" Grid.Column="1" Minimum="0" Maximum="100" Margin="6,0,0,0" VerticalAlignment="Center" ValueChanged="sldOverlayPos_ValueChanged"/>
+                                <TextBlock x:Name="lblOverlayPos" Grid.Column="2" Text="100%" Foreground="{DynamicResource Accent}" FontSize="12" FontWeight="Bold" TextAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
 
                             <Separator Background="{DynamicResource Border}" Margin="0,14,0,12"/>
                             <TextBlock Text="滚动字幕（底部横向滚动）" Style="{DynamicResource SectionTitle}"/>
@@ -290,6 +304,20 @@
                                       Checked="chkTicker_Changed" Unchecked="chkTicker_Changed"/>
                             <TextBox x:Name="tbTicker" Style="{DynamicResource DarkTextBox}" Margin="0,6,0,0"
                                      ToolTip="滚动字幕内容（循环滚动，留空不显示）" TextChanged="tbTicker_TextChanged"/>
+                            <Grid Margin="0,6,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="64"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="34"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="字号 (12-120)" Foreground="{DynamicResource TextSecondary}" FontSize="11" VerticalAlignment="Center"/>
+                                <TextBox x:Name="tbTickerSize" Grid.Column="1" Style="{DynamicResource DarkTextBox}" Margin="6,0,0,0" Text="26" TextChanged="tbTickerSize_TextChanged"/>
+                                <TextBlock Text="颜色" Grid.Column="2" Foreground="{DynamicResource TextSecondary}" FontSize="11" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                <Button x:Name="btnTickerColor" Grid.Column="3" Style="{DynamicResource ToolButton}" Padding="0" Height="24" Margin="6,0,0,0" Background="White" ToolTip="点击选择滚动字幕颜色" Click="btnTickerColor_Click"/>
+                                <TextBlock Grid.Column="4" Text="点色块选色" Foreground="{DynamicResource TextMuted}" FontSize="10" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                            </Grid>
+                            <Grid Margin="0,5,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="38"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="位置（0%顶部 → 100%底部）" Foreground="{DynamicResource TextSecondary}" FontSize="11" VerticalAlignment="Center"/>
+                                <Slider x:Name="sldTickerPos" Grid.Column="1" Minimum="0" Maximum="100" Margin="6,0,0,0" VerticalAlignment="Center" ValueChanged="sldTickerPos_ValueChanged"/>
+                                <TextBlock x:Name="lblTickerPos" Grid.Column="2" Text="100%" Foreground="{DynamicResource Accent}" FontSize="12" FontWeight="Bold" TextAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
                             <Grid Margin="0,6,0,0">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="70"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                 <TextBlock Text="滚动一圈（秒）" Foreground="{DynamicResource TextSecondary}" FontSize="11" VerticalAlignment="Center"/>
