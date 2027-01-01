@@ -1,5 +1,7 @@
 using System;
+using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -15,6 +17,7 @@ namespace StarStage
         private bool _countDown = true;
         private int _overlayPos = 100;
         private int _tickerPos = 100;
+        private bool _isMasterCue;
 
         public OutputWindow()
         {
@@ -27,7 +30,7 @@ namespace StarStage
                 UpdateClock();
             };
             ThemeService.Instance.ThemeChanged += (s, e) => UpdateOverlay(ProgramCue);
-            SizeChanged += (s, e) => LayoutCaptionBars();
+            SizeChanged += (s, e) => { LayoutCaptionBars(); RefreshKvInfos(); };
         }
 
         public Views.VideoSurface Surface => outputSurface;
@@ -53,11 +56,13 @@ namespace StarStage
             _overlayPos = Math.Max(0, Math.Min(100, d.OverlayPosition));
             _tickerPos = Math.Max(0, Math.Min(100, d.TickerPosition));
             overlayText.FontSize = ClampFontSize(d.OverlayFontSize);
-            overlayText.Foreground = new SolidColorBrush(ParseColor(d.OverlayColor));
+            overlayText.Foreground = new SolidColorBrush(ParseColor(d.OverlayColor, Colors.White));
+            overlayBar.Background = new SolidColorBrush(WithAlpha(ParseColor(d.OverlayBgColor, Colors.Black), d.OverlayBgOpacity));
             double tickerH = Math.Max(46, Math.Ceiling(ClampFontSize(d.TickerFontSize) * 1.6));
             tickerHost.Height = tickerH;
             tickerText.FontSize = ClampFontSize(d.TickerFontSize);
-            tickerText.Foreground = new SolidColorBrush(ParseColor(d.TickerColor));
+            tickerText.Foreground = new SolidColorBrush(ParseColor(d.TickerColor, Colors.White));
+            tickerHost.Background = new SolidColorBrush(WithAlpha(ParseColor(d.TickerBgColor, Colors.Black), d.TickerBgOpacity));
 
             overlayBar.Visibility = d.ShowOverlay && !string.IsNullOrWhiteSpace(d.OverlayText)
                 ? Visibility.Visible : Visibility.Collapsed;
@@ -74,18 +79,25 @@ namespace StarStage
             else StopTicker();
 
             LayoutCaptionBars();
+            RefreshKvInfos();
         }
 
         private static int ClampFontSize(int v) => Math.Max(12, Math.Min(120, v));
 
-        private static Color ParseColor(string hex)
+        private static Color ParseColor(string hex, Color fallback = default)
         {
             try
             {
                 return string.IsNullOrWhiteSpace(hex)
-                    ? Colors.White : (Color)ColorConverter.ConvertFromString(hex.Trim());
+                    ? fallback : (Color)ColorConverter.ConvertFromString(hex.Trim());
             }
-            catch { return Colors.White; }
+            catch { return fallback; }
+        }
+
+        private static Color WithAlpha(Color rgb, int opacity)
+        {
+            byte a = (byte)Math.Max(0, Math.Min(255, (int)Math.Round(opacity / 100.0 * 255)));
+            return Color.FromArgb(a, rgb.R, rgb.G, rgb.B);
         }
 
         /// <summary>按百分比垂直定位两条字幕（0%=顶部，100%=底部）；位置接近时自动避让避免重叠</summary>
@@ -135,6 +147,59 @@ namespace StarStage
         public void UpdateOverlay(CueItem cue)
         {
             ProgramCue = cue;
+            var d = WorkspaceStore.Instance.Data;
+            _isMasterCue = d != null && IsMasterCue(cue, d);
+            RefreshKvInfos();
+        }
+
+        private static bool IsMasterCue(CueItem cue, WorkspaceData d)
+        {
+            if (cue == null || string.IsNullOrWhiteSpace(d.MasterVideoPath) || string.IsNullOrWhiteSpace(cue.FilePath))
+                return false;
+            try
+            {
+                return string.Equals(Path.GetFullPath(cue.FilePath), Path.GetFullPath(d.MasterVideoPath),
+                    StringComparison.OrdinalIgnoreCase);
+            }
+            catch { return false; }
+        }
+
+        /// <summary>在主 KV 画面上叠加自定义单位信息；每条按 X%/Y% 独立定位、字号与颜色独立设置</summary>
+        private void RefreshKvInfos()
+        {
+            kvInfoHost.Children.Clear();
+            var d = WorkspaceStore.Instance.Data;
+            if (d == null || (d.KvInfoOnlyOnMaster && !_isMasterCue)) return;
+            if (d.KvInfos == null || d.KvInfos.Count == 0) return;
+
+            double w = ActualWidth > 0 ? ActualWidth : SystemParameters.PrimaryScreenWidth;
+            double h = ActualHeight > 0 ? ActualHeight : SystemParameters.PrimaryScreenHeight;
+            foreach (var it in d.KvInfos)
+            {
+                if (it == null || !it.Enabled || string.IsNullOrWhiteSpace(it.Text)) continue;
+                var shadow = new System.Windows.Media.Effects.DropShadowEffect
+                {
+                    BlurRadius = 3, ShadowDepth = 1, Direction = 270, Opacity = 0.85,
+                    Color = Colors.Black
+                };
+                shadow.Freeze();
+                var tb = new TextBlock
+                {
+                    Text = it.Text,
+                    FontSize = ClampFontSize(it.FontSize),
+                    FontWeight = it.Bold ? FontWeights.Bold : FontWeights.Normal,
+                    Foreground = new SolidColorBrush(ParseColor(it.Color)),
+                    TextAlignment = TextAlignment.Center,
+                    Effect = shadow
+                };
+                tb.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                double tw = tb.DesiredSize.Width, th = tb.DesiredSize.Height;
+                double cx = w * Math.Max(0, Math.Min(100, it.X)) / 100.0;
+                double cy = h * Math.Max(0, Math.Min(100, it.Y)) / 100.0;
+                Canvas.SetLeft(tb, Math.Max(0, Math.Min(Math.Max(0, w - tw), cx - tw / 2)));
+                Canvas.SetTop(tb, Math.Max(0, Math.Min(Math.Max(0, h - th), cy - th / 2)));
+                kvInfoHost.Children.Add(tb);
+            }
         }
 
         private void UpdateClock()
