@@ -175,11 +175,34 @@ namespace StarStage.Services
 
         public void Blackout()
         {
+            if (WarmupService.Instance.IsActive) WarmupService.Instance.Stop("手动黑场，暖场已停止");
             var black = new CueItem { Title = "黑场", Type = CueType.Color, ColorHex = "#000000" };
             ProgramCue = black;
             ShowToSurfaces(black, true);
             ProgramChanged?.Invoke(black);
             StatusMessage?.Invoke("已切至黑场");
+        }
+
+        /// <summary>一键待机图：把设置中指定的待机图片推上节目输出（开场前 / 间隙画面）</summary>
+        public CueItem GoStandby()
+        {
+            var d = WorkspaceStore.Instance.Data;
+            if (string.IsNullOrWhiteSpace(d.StandbyImagePath) || !File.Exists(d.StandbyImagePath))
+            {
+                StatusMessage?.Invoke("未设置待机图：请在 设置 → 待机图 中选择图片文件");
+                return null;
+            }
+            if (WarmupService.Instance.IsActive) WarmupService.Instance.Stop("手动待机，暖场已停止");
+            var cue = new CueItem
+            {
+                Title = "待机图",
+                Type = CueType.Image,
+                FilePath = d.StandbyImagePath,
+                Volume = 100
+            };
+            var shown = QuickPlay(cue);
+            if (shown != null) StatusMessage?.Invoke("已切至待机图");
+            return shown;
         }
 
         public void RefreshProgram()
@@ -192,6 +215,8 @@ namespace StarStage.Services
         private void OnSurfaceEnded()
         {
             if (_endHandled) return; // 双画面同时到结尾，去重
+            // 暖场循环优先：暖场素材自然播完 → 前进到下一个
+            if (WarmupService.Instance.OnProgramEnded(ProgramCue)) { _endHandled = true; return; }
             var d = WorkspaceStore.Instance.Data;
             if (!d.MasterAutoSwitch) return;
             if (string.IsNullOrWhiteSpace(d.MasterVideoPath) || !File.Exists(d.MasterVideoPath)) return;
@@ -208,6 +233,7 @@ namespace StarStage.Services
                 if (!auto) StatusMessage?.Invoke("未设置主素材：请在 设置 → 主素材 中选择图片或视频文件");
                 return null;
             }
+            if (!auto && WarmupService.Instance.IsActive) WarmupService.Instance.Stop("手动主素材，暖场已停止");
             if (ProgramCue != null && ProgramCue.Type != CueType.Audio && ProgramCue.Type != CueType.Sfx &&
                 string.Equals(Path.GetFullPath(ProgramCue.FilePath), Path.GetFullPath(d.MasterVideoPath), StringComparison.OrdinalIgnoreCase))
                 return ProgramCue; // 已在主素材上，避免重复切换
