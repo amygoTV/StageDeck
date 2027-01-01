@@ -24,17 +24,5 @@
             <TextBlock x:Name="timerText" Foreground="{DynamicResource Accent}"
                        FontSize="30" FontWeight="Bold" FontFamily="Consolas"/>
         </Border>
-
-        <!-- 左下角输出提示（主题色细边） -->
-        <Border x:Name="programBadge" VerticalAlignment="Top" HorizontalAlignment="Left"
-                Margin="20,18" Padding="12,6" Background="#99000000"
-                BorderBrush="{DynamicResource ProgramColor}" BorderThickness="2,0,0,0" CornerRadius="2">
-            <StackPanel Orientation="Horizontal">
-                <TextBlock Text="PROGRAM  " Foreground="{DynamicResource ProgramColor}"
-                           FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
-                <TextBlock x:Name="programName" Text="待机" Foreground="White"
-                           FontSize="12" VerticalAlignment="Center"/>
-            </StackPanel>
-        </Border>
     </Grid>
 </Window>
