@@ -262,6 +262,8 @@ namespace StarStage.Models
         public string PlayerExePath { get; set; } = "";
         public string DefaultPptPath { get; set; } = "";
         public string CaptureTitleKeyword { get; set; } = "PowerPoint";
+        // 外部应用启动/激活后自动把其窗口画面投到节目大屏（PROGRAM）
+        public bool ExternalAppAutoCapture { get; set; } = true;
         public bool SoftwareRender { get; set; } = false;
 
         public List<BoardPage> Pages { get; set; } = new List<BoardPage>();
