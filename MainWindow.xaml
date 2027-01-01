@@ -51,101 +51,100 @@
         <!-- ===== 主工作区 ===== -->
         <Grid Grid.Row="1" Margin="10">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="296"/>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="276"/>
             </Grid.ColumnDefinitions>
 
-            <!-- 左：Preview / Program 双总线 -->
+            <!-- 左：监视器带（PROGRAM 大 + PREVIEW 并排）+ 素材区 -->
             <Grid Grid.Column="0" Margin="0,0,10,0">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="176"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="340"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
-                <Border Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="8">
-                    <Grid>
-                        <Grid.RowDefinitions><RowDefinition Height="26"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                        <Border Background="{DynamicResource BgCard}" CornerRadius="7,7,0,0">
-                            <DockPanel Margin="9,0">
-                                <Border Width="8" Height="8" Background="{DynamicResource PreviewColor}" CornerRadius="4" VerticalAlignment="Center" Margin="0,0,7,0"/>
-                                <TextBlock Text="PREVIEW · 预览" Foreground="{DynamicResource PreviewColor}" FontSize="11.5" FontWeight="Bold" VerticalAlignment="Center"/>
-                                <TextBlock x:Name="lblPreview" Text="未选源" Foreground="{DynamicResource TextMuted}" FontSize="10.5" HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                            </DockPanel>
-                        </Border>
-                        <views:VideoSurface x:Name="previewSurface" Grid.Row="1"/>
-                    </Grid>
-                </Border>
+                <!-- 监视器带 -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.4*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
 
-                <Border Grid.Row="1" Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="8" Padding="9" Margin="0,8,0,0">
-                    <StackPanel>
-                        <TextBlock Text="转场与音频策略" Style="{DynamicResource SectionTitle}"/>
+                    <!-- PROGRAM 大监视器 -->
+                    <Border Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource ProgramColor}" BorderThickness="1" CornerRadius="8">
                         <Grid>
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="78"/></Grid.ColumnDefinitions>
-                            <ComboBox x:Name="cbTransition" Style="{DynamicResource DarkCombo}" SelectionChanged="cbTransition_SelectionChanged">
-                                <ComboBoxItem Content="硬切 Cut"/>
-                                <ComboBoxItem Content="淡入淡出 Fade"/>
-                                <ComboBoxItem Content="滑动 Slide"/>
-                            </ComboBox>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="6,0,0,0">
-                                <TextBox x:Name="tbTransitionMs" Width="46" Style="{DynamicResource DarkTextBox}" Text="450" TextChanged="tbTransitionMs_TextChanged"/>
-                                <TextBlock Text="ms" Foreground="{DynamicResource TextMuted}" FontSize="10" VerticalAlignment="Center" Margin="3,0,0,0"/>
+                            <Grid.RowDefinitions><RowDefinition Height="26"/><RowDefinition Height="*"/><RowDefinition Height="36"/></Grid.RowDefinitions>
+                            <Border Background="{DynamicResource BgCard}" CornerRadius="7,7,0,0">
+                                <DockPanel Margin="9,0">
+                                    <Border Width="8" Height="8" Background="{DynamicResource ProgramColor}" CornerRadius="4" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                                    <TextBlock Text="PROGRAM · 节目输出" Foreground="{DynamicResource ProgramColor}" FontSize="11.5" FontWeight="Bold" VerticalAlignment="Center"/>
+                                </DockPanel>
+                            </Border>
+                            <views:VideoSurface x:Name="monitorSurface" Grid.Row="1"/>
+                            <Border Grid.Row="2" Background="{DynamicResource BgCard}" CornerRadius="0,0,7,7">
+                                <DockPanel Margin="7,0">
+                                    <Button x:Name="btnPlayPause" DockPanel.Dock="Left" Content="▶" Width="28" Height="26" Style="{DynamicResource ToolButton}"
+                                            Padding="0" FontSize="12" Click="btnPlayPause_Click"
+                                            ToolTip="播放 / 暂停当前节目视频（快捷键 P）；再次切播新素材后恢复从头播放"/>
+                                    <TextBlock x:Name="lblMediaTime" DockPanel.Dock="Right" Text="00:00 / 00:00" Foreground="{DynamicResource TextMuted}" FontSize="10"
+                                               VerticalAlignment="Center" Margin="7,0,0,0"/>
+                                    <Grid Margin="7,0,0,0">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="16"/></Grid.RowDefinitions>
+                                        <TextBlock x:Name="lblProgram" Text="待机（黑场）" Foreground="{DynamicResource TextSecondary}" FontSize="10.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        <Slider x:Name="sldMediaPos" Grid.Row="1" Minimum="0" Maximum="1000" IsEnabled="False"
+                                                Thumb.DragStarted="sldMediaPos_DragStarted" Thumb.DragCompleted="sldMediaPos_DragCompleted"
+                                                PreviewMouseLeftButtonDown="sldMediaPos_MouseDown" ToolTip="拖动跳转节目进度（暂停状态下也可拖）"/>
+                                    </Grid>
+                                </DockPanel>
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <!-- PREVIEW 预览监视器 -->
+                    <Border Grid.Column="1" Margin="8,0,0,0" Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="8">
+                        <Grid>
+                            <Grid.RowDefinitions><RowDefinition Height="26"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <Border Background="{DynamicResource BgCard}" CornerRadius="7,7,0,0">
+                                <DockPanel Margin="9,0">
+                                    <Border Width="8" Height="8" Background="{DynamicResource PreviewColor}" CornerRadius="4" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                                    <TextBlock Text="PREVIEW · 预览" Foreground="{DynamicResource PreviewColor}" FontSize="11.5" FontWeight="Bold" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="lblPreview" Text="未选源" Foreground="{DynamicResource TextMuted}" FontSize="10.5" HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                            </Border>
+                            <views:VideoSurface x:Name="previewSurface" Grid.Row="1"/>
+                            <StackPanel Grid.Row="2" Margin="7,6,7,7">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="72"/></Grid.ColumnDefinitions>
+                                    <ComboBox x:Name="cbTransition" Style="{DynamicResource DarkCombo}" SelectionChanged="cbTransition_SelectionChanged" FontSize="11.5">
+                                        <ComboBoxItem Content="硬切 Cut"/>
+                                        <ComboBoxItem Content="淡入淡出 Fade"/>
+                                        <ComboBoxItem Content="滑动 Slide"/>
+                                    </ComboBox>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="5,0,0,0" VerticalAlignment="Center">
+                                        <TextBox x:Name="tbTransitionMs" Width="40" Style="{DynamicResource DarkTextBox}" Text="450" FontSize="11" TextChanged="tbTransitionMs_TextChanged"/>
+                                        <TextBlock Text="ms" Foreground="{DynamicResource TextMuted}" FontSize="10" VerticalAlignment="Center" Margin="3,0,0,0"/>
+                                    </StackPanel>
+                                </Grid>
+                                <Grid Margin="0,7,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Button x:Name="btnCut" Content="CUT 切播 [Space]" Style="{DynamicResource AccentButton}" FontSize="12" Padding="4,8" Margin="0,0,3,0" Click="btnCut_Click"/>
+                                    <Button x:Name="btnGo" Grid.Column="1" Content="GO 直推" Style="{DynamicResource ToolButton}" FontSize="12" Padding="4,8" Margin="3,0,3,0" Click="btnGo_Click"/>
+                                    <Button x:Name="btnMaster" Grid.Column="2" Content="主素材" Style="{DynamicResource ToolButton}" FontSize="12" Padding="4,8" Margin="3,0,3,0"
+                                            Click="btnMaster_Click" ToolTip="切到主素材（图片驻留 / 视频循环）；节目视频播完后也会自动切到设置中指定的主素材"/>
+                                    <Button x:Name="btnStandby" Grid.Column="3" Content="待机图" Style="{DynamicResource ToolButton}" FontSize="12" Padding="4,8" Margin="3,0,0,0"
+                                            Click="btnStandby_Click" ToolTip="一键显示待机图（在 设置 → 待机图 中指定图片）；开场前 / 间隙画面"/>
+                                </Grid>
                             </StackPanel>
                         </Grid>
-                        <CheckBox x:Name="chkAudioFollowVideo" Content="视频声音跟随画面输出（关闭=视频静音，独立播放音乐）"
-                                  Foreground="{DynamicResource TextSecondary}" FontSize="11" Margin="0,8,0,0"
-                                  Checked="chkAudioFollowVideo_Changed" Unchecked="chkAudioFollowVideo_Changed"/>
-                    </StackPanel>
-                </Border>
-
-                <Grid Grid.Row="2" Margin="0,8,0,0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <Button x:Name="btnCut" Content="CUT 切播  [Space]" Style="{DynamicResource AccentButton}" FontSize="12.5" Padding="6,9" Margin="0,0,3,0" Click="btnCut_Click"/>
-                    <Button x:Name="btnGo" Grid.Column="1" Content="GO 直推" Style="{DynamicResource ToolButton}" FontSize="12.5" Padding="6,9" Margin="3,0,3,0" Click="btnGo_Click"/>
-                    <Button x:Name="btnMaster" Grid.Column="2" Content="主素材" Style="{DynamicResource ToolButton}" FontSize="12.5" Padding="6,9" Margin="3,0,3,0"
-                            Click="btnMaster_Click" ToolTip="切到主素材（图片驻留 / 视频循环）；节目视频播完后也会自动切到设置中指定的主素材"/>
-                    <Button x:Name="btnStandby" Grid.Column="3" Content="待机图" Style="{DynamicResource ToolButton}" FontSize="12.5" Padding="6,9" Margin="3,0,0,0"
-                            Click="btnStandby_Click" ToolTip="一键显示待机图（在 设置 → 待机图 中指定图片）；开场前 / 间隙画面"/>
+                    </Border>
                 </Grid>
 
-                <Border Grid.Row="3" Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource ProgramColor}" BorderThickness="1" CornerRadius="8" Margin="0,8,0,0">
-                    <Grid>
-                        <Grid.RowDefinitions><RowDefinition Height="26"/><RowDefinition Height="*"/><RowDefinition Height="36"/></Grid.RowDefinitions>
-                        <Border Background="{DynamicResource BgCard}" CornerRadius="7,7,0,0">
-                            <DockPanel Margin="9,0">
-                                <Border Width="8" Height="8" Background="{DynamicResource ProgramColor}" CornerRadius="4" VerticalAlignment="Center" Margin="0,0,7,0"/>
-                                <TextBlock Text="PROGRAM · 节目输出" Foreground="{DynamicResource ProgramColor}" FontSize="11.5" FontWeight="Bold" VerticalAlignment="Center"/>
-                            </DockPanel>
-                        </Border>
-                        <views:VideoSurface x:Name="monitorSurface" Grid.Row="1"/>
-                        <Border Grid.Row="2" Background="{DynamicResource BgCard}" CornerRadius="0,0,7,7">
-                            <DockPanel Margin="7,0">
-                                <Button x:Name="btnPlayPause" DockPanel.Dock="Left" Content="▶" Width="28" Height="26" Style="{DynamicResource ToolButton}"
-                                        Padding="0" FontSize="12" Click="btnPlayPause_Click"
-                                        ToolTip="播放 / 暂停当前节目视频（快捷键 P）；再次切播新素材后恢复从头播放"/>
-                                <TextBlock x:Name="lblMediaTime" DockPanel.Dock="Right" Text="00:00 / 00:00" Foreground="{DynamicResource TextMuted}" FontSize="10"
-                                           VerticalAlignment="Center" Margin="7,0,0,0"/>
-                                <Grid Margin="7,0,0,0">
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="16"/></Grid.RowDefinitions>
-                                    <TextBlock x:Name="lblProgram" Text="待机（黑场）" Foreground="{DynamicResource TextSecondary}" FontSize="10.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                    <Slider x:Name="sldMediaPos" Grid.Row="1" Minimum="0" Maximum="1000" IsEnabled="False"
-                                            Thumb.DragStarted="sldMediaPos_DragStarted" Thumb.DragCompleted="sldMediaPos_DragCompleted"
-                                            PreviewMouseLeftButtonDown="sldMediaPos_MouseDown" ToolTip="拖动跳转节目进度（暂停状态下也可拖）"/>
-                                </Grid>
-                            </DockPanel>
-                        </Border>
-                    </Grid>
-                </Border>
-            </Grid>
 
-            <!-- 中：页面 + 工具栏 + Cue 按钮垫 -->
-            <Grid Grid.Column="1">
+            <!-- 中：页面 + 工具栏 + Cue 按钮垫（移入监视器带下方） -->
+            <Grid Grid.Row="1" Margin="0,8,0,0">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
@@ -202,10 +201,11 @@
                         <TextBox x:Name="tbPageNote" Style="{DynamicResource DarkTextBox}" TextChanged="tbPageNote_TextChanged"/>
                     </DockPanel>
                 </Border>
+                </Grid>
             </Grid>
 
             <!-- 右：混音 / 输出 / 联动 -->
-            <TabControl Grid.Column="2" Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource Border}" Margin="0">
+            <TabControl Grid.Column="1" Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource Border}" Margin="0">
                 <TabControl.Resources>
                     <Style TargetType="TabItem">
                         <Setter Property="Background" Value="{DynamicResource BgCard}"/>
@@ -244,6 +244,9 @@
                                 <Slider x:Name="sldVideo" Minimum="0" Maximum="100" ValueChanged="sldVolume_ValueChanged"/>
                                 <TextBlock x:Name="lblVideo" Grid.Column="1" TextAlignment="Right" Margin="8,0,0,0" Foreground="{DynamicResource TextPrimary}" FontSize="14" FontWeight="Bold" VerticalAlignment="Center"/>
                             </Grid>
+                            <CheckBox x:Name="chkAudioFollowVideo" Content="视频声音跟随画面输出（关闭=视频静音，独立播放音乐）"
+                                      Foreground="{DynamicResource TextSecondary}" FontSize="11" Margin="0,6,0,0"
+                                      Checked="chkAudioFollowVideo_Changed" Unchecked="chkAudioFollowVideo_Changed"/>
 
                             <Separator Background="{DynamicResource Border}" Margin="0,14,0,12"/>
                             <TextBlock Text="语音闪避 / 解说" Style="{DynamicResource SectionTitle}"/>
