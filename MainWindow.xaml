@@ -101,11 +101,16 @@
                 </Border>
 
                 <Grid Grid.Row="2" Margin="0,8,0,0">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <Button x:Name="btnCut" Content="CUT 切播  [Space]" Style="{DynamicResource AccentButton}" FontSize="12.5" Padding="6,9" Margin="0,0,4,0" Click="btnCut_Click"/>
-                    <Button x:Name="btnGo" Grid.Column="1" Content="GO 直推" Style="{DynamicResource ToolButton}" FontSize="12.5" Padding="6,9" Margin="4,0,4,0" Click="btnGo_Click"/>
-                    <Button x:Name="btnMaster" Grid.Column="2" Content="主素材" Style="{DynamicResource ToolButton}" FontSize="12.5" Padding="6,9" Margin="4,0,0,0"
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Button x:Name="btnCut" Content="CUT 切播  [Space]" Style="{DynamicResource AccentButton}" FontSize="12.5" Padding="6,9" Margin="0,0,3,0" Click="btnCut_Click"/>
+                    <Button x:Name="btnGo" Grid.Column="1" Content="GO 直推" Style="{DynamicResource ToolButton}" FontSize="12.5" Padding="6,9" Margin="3,0,3,0" Click="btnGo_Click"/>
+                    <Button x:Name="btnMaster" Grid.Column="2" Content="主素材" Style="{DynamicResource ToolButton}" FontSize="12.5" Padding="6,9" Margin="3,0,3,0"
                             Click="btnMaster_Click" ToolTip="切到主素材（图片驻留 / 视频循环）；节目视频播完后也会自动切到设置中指定的主素材"/>
+                    <Button x:Name="btnStandby" Grid.Column="3" Content="待机图" Style="{DynamicResource ToolButton}" FontSize="12.5" Padding="6,9" Margin="3,0,0,0"
+                            Click="btnStandby_Click" ToolTip="一键显示待机图（在 设置 → 待机图 中指定图片）；开场前 / 间隙画面"/>
                 </Grid>
 
                 <Border Grid.Row="3" Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource ProgramColor}" BorderThickness="1" CornerRadius="8" Margin="0,8,0,0">
@@ -175,6 +180,13 @@
                         <Button Content="扫描素材目录" Style="{DynamicResource ToolButton}" Margin="5,0,0,0" Click="btnScanMaterials_Click"/>
                         <Button Content="选听页 [F4]" Style="{DynamicResource ToolButton}" Margin="5,0,0,0" Click="btnAudition_Click"/>
                         <Button Content="联动按钮" Style="{DynamicResource ToolButton}" Margin="5,0,0,0" Click="btnAddExternal_Click"/>
+                        <Separator Width="1" Height="20" Background="{DynamicResource Border}" Margin="7,0"/>
+                        <Button x:Name="btnWarmup" Content="暖场片 [F6]" Style="{DynamicResource ToolButton}" Click="btnWarmup_Click"
+                                ToolTip="暖场片列表：开场前在大屏按顺序循环播放视频/图片"/>
+                        <Button x:Name="btnAudioDeck" Content="音控台 [F7]" Style="{DynamicResource ToolButton}" Margin="5,0,0,0" Click="btnAudioDeck_Click"
+                                ToolTip="独立音控台窗口：活动通道 / 进度 / 四路音量 / 闪避，可置顶拖到副屏"/>
+                        <Button x:Name="btnLottery" Content="抽奖 [F8]" Style="{DynamicResource ToolButton}" Margin="5,0,0,0" Click="btnLottery_Click"
+                                ToolTip="内置抽奖面板：名单滚动抽取、不重复模式、彩带氛围特效"/>
                     </WrapPanel>
                 </Border>
 
@@ -294,7 +306,8 @@
                             <Separator Background="{DynamicResource Border}" Margin="0,13,0,10"/>
                             <TextBlock Text="PowerPoint 演示" Style="{DynamicResource SectionTitle}"/>
                             <Button Content="打开并放映 PPT…" Style="{DynamicResource AccentButton}" Padding="8,5" Click="btnOpenPpt_Click"/>
-                            <WrapPanel Margin="0,6,0,0">
+                            <TextBlock x:Name="lblPptPage" Text="" Foreground="{DynamicResource Accent}" FontSize="11" Margin="0,5,0,0"/>
+                            <WrapPanel Margin="0,4,0,0">
                                 <Button Content="下一页" Style="{DynamicResource ToolButton}" Padding="8,4" Click="btnPptCmd_Click" Tag="next"/>
                                 <Button Content="上一页" Style="{DynamicResource ToolButton}" Padding="8,4" Margin="4,0,0,0" Click="btnPptCmd_Click" Tag="prev"/>
                                 <Button Content="首页" Style="{DynamicResource ToolButton}" Padding="8,4" Margin="4,0,0,0" Click="btnPptCmd_Click" Tag="first"/>
