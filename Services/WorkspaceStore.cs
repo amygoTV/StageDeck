@@ -93,6 +93,7 @@ namespace StarStage.Services
                 d.SchemaVersion = 2;
             }
             if (d.TransitionMs < 0) d.TransitionMs = 450;
+            if (d.KvInfos == null) d.KvInfos = KvInfoItem.Defaults();
             foreach (var p in d.Pages)
             {
                 if (p.Slots == null || p.Slots.Count < p.Columns * p.Rows)
