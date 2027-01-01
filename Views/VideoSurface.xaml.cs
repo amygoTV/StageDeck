@@ -15,6 +15,12 @@ namespace StarStage.Views
         private bool _activeIsA = true;
         private int _generation;
         private CueItem _current;
+        // 素材级画面样式：拉伸模式 + 画面音量（v1.9.0）
+        private double _screenVol = 1.0;
+        private int _lastVolume;
+        private bool _lastAudioEnabled;
+        private bool _lastDucked;
+        private int _lastDuckLevel;
 
         public CueItem Current => _current;
         public event Action<string> MediaError;
@@ -105,6 +111,9 @@ namespace StarStage.Views
             var gen = ++_generation;
             _current = cue;
             IsPaused = false;
+            _lastVolume = volume; _lastAudioEnabled = audioEnabled;
+            _lastDucked = ducked; _lastDuckLevel = duckLevel;
+            _screenVol = cue == null ? 1.0 : Math.Max(0, Math.Min(1, cue.ScreenVolume / 100.0));
             ApplyAudio(volume, audioEnabled, ducked, duckLevel);
 
             MediaA.BeginAnimation(UIElement.OpacityProperty, null);
@@ -151,6 +160,7 @@ namespace StarStage.Views
             {
                 SafeStop(next, gen);
                 next.Source = new Uri(Path.GetFullPath(cue.FilePath));
+                ApplyStretch(next, cue.Stretch);
                 next.Play();
             }
             catch
@@ -206,13 +216,33 @@ namespace StarStage.Views
 
         public void ApplyAudio(int volume, bool audioEnabled, bool ducked, int duckLevel)
         {
-            double v = Math.Max(0, Math.Min(1, volume / 100.0));
+            double v = Math.Max(0, Math.Min(1, volume / 100.0)) * _screenVol;
             if (ducked) v *= Math.Max(0, Math.Min(1, duckLevel / 100.0));
             foreach (var m in new[] { MediaA, MediaB })
             {
                 m.Volume = v;
                 m.IsMuted = !audioEnabled;
             }
+        }
+
+        /// <summary>素材画面样式变更后不重启直播出：更新正在播出的拉伸模式与画面音量</summary>
+        public void ApplyStyle(CueItem cue)
+        {
+            if (cue == null || !ReferenceEquals(_current, cue)) return;
+            _screenVol = Math.Max(0, Math.Min(1, cue.ScreenVolume / 100.0));
+            ApplyAudio(_lastVolume, _lastAudioEnabled, _lastDucked, _lastDuckLevel);
+            if (cue.Type == CueType.Video || cue.Type == CueType.Image)
+            {
+                var m = _activeIsA ? MediaA : MediaB;
+                try { if (m.Source != null) ApplyStretch(m, cue.Stretch); } catch { }
+            }
+        }
+
+        private static void ApplyStretch(MediaElement m, string mode)
+        {
+            m.Stretch = mode == "Fill" ? Stretch.Fill
+                      : mode == "UniformToFill" ? Stretch.UniformToFill
+                      : Stretch.Uniform;
         }
 
         public void Clear()
