@@ -109,12 +109,12 @@ namespace StarStage.Services
         {
             _transition = d.Transition;
             _transitionMs = d.TransitionMs;
-            _masterVolume = d.MasterVolume;
+            _masterVolume = d.VideoVolume;
             _audioFollowVideo = d.AudioFollowVideo;
             RefreshAudio();
         }
 
-        public void SetMasterVolume(int volume)
+        public void SetVideoVolume(int volume)
         {
             _masterVolume = Math.Max(0, Math.Min(100, volume));
             RefreshAudio();

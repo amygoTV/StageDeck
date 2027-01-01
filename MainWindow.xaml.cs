@@ -24,6 +24,8 @@ namespace StarStage
         private bool _loading;
         private bool _shiftDown;
         private bool _stopArmed;
+        private bool _scrubbing;
+        private DispatcherTimer _mediaBarTimer;
         private readonly DispatcherTimer _saveDebounce;
 
         private SceneProfile CurrentScene => D.Scenes.FirstOrDefault(s => s.Id == D.ActiveSceneId) ?? D.Scenes.FirstOrDefault();
@@ -80,6 +82,11 @@ namespace StarStage
                     FillPageTabs();
                     VideoBus.Instance.RefreshAudio();
                 };
+
+                // 监视器控制条（借鉴倍好用）：定时刷新节目视频进度/时长/播放状态
+                _mediaBarTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+                _mediaBarTimer.Tick += (s, ev) => UpdateMediaBar();
+                _mediaBarTimer.Start();
             }
             finally { _loading = false; }
 
@@ -175,11 +182,13 @@ namespace StarStage
             sldMaster.Value = D.MasterVolume;
             sldMusic.Value = D.MusicVolume;
             sldSfx.Value = D.SfxVolume;
+            sldVideo.Value = D.VideoVolume;
             sldDuckLevel.Value = D.DuckLevel;
             sldDuckFade.Value = D.DuckFadeMs;
             lblMaster.Text = D.MasterVolume + "%";
             lblMusic.Text = D.MusicVolume + "%";
             lblSfx.Text = D.SfxVolume + "%";
+            lblVideo.Text = D.VideoVolume + "%";
             lblDuckLevel.Text = D.DuckLevel + "%";
             lblDuckFade.Text = D.DuckFadeMs + "ms";
 
@@ -820,6 +829,50 @@ namespace StarStage
 
         private void btnPause_Click(object sender, RoutedEventArgs e) => AudioEngine.Instance.TogglePause();
 
+        // ===== 监视器播放控制条（借鉴倍好用） =====
+        private static string Fmt(TimeSpan t) => $"{(int)t.TotalMinutes:D2}:{t.Seconds:D2}";
+
+        private void UpdateMediaBar()
+        {
+            var s = monitorSurface;
+            bool live = s.IsVideoPlaying;
+            sldMediaPos.IsEnabled = live;
+            btnPlayPause.Content = live && s.IsPaused ? "▶" : (live ? "⏸" : "▶");
+            btnPlayPause.Opacity = live ? 1 : 0.45;
+            if (!live)
+            {
+                if (sldMediaPos.Value != 0) sldMediaPos.Value = 0;
+                lblMediaTime.Text = "00:00 / 00:00";
+                return;
+            }
+            var dur = s.Duration;
+            var pos = s.Position;
+            lblMediaTime.Text = $"{Fmt(pos)} / {Fmt(dur)}";
+            if (!_scrubbing && dur.TotalMilliseconds > 0)
+            {
+                sldMediaPos.Maximum = dur.TotalMilliseconds;
+                sldMediaPos.Value = Math.Max(0, pos.TotalMilliseconds);
+            }
+        }
+
+        private void btnPlayPause_Click(object sender, RoutedEventArgs e) => monitorSurface.TogglePause();
+
+        private void sldMediaPos_DragStarted(object sender, System.Windows.Controls.Primitives.DragStartedEventArgs e) => _scrubbing = true;
+
+        private void sldMediaPos_DragCompleted(object sender, System.Windows.Controls.Primitives.DragCompletedEventArgs e)
+        {
+            _scrubbing = false;
+            monitorSurface.Seek(TimeSpan.FromMilliseconds(sldMediaPos.Value));
+        }
+
+        private void sldMediaPos_MouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            // 点击轨道直接跳转
+            if (monitorSurface.IsVideoPlaying && sldMediaPos.Maximum > 0)
+                monitorSurface.Seek(TimeSpan.FromMilliseconds(sldMediaPos.Maximum * e.GetPosition(sldMediaPos).X / Math.Max(1, sldMediaPos.ActualWidth)));
+        }
+
+
         private void btnAudition_Click(object sender, RoutedEventArgs e)
         {
             var aud = D.Pages.FirstOrDefault(p => p.Id == "page-audition");
@@ -923,11 +976,13 @@ namespace StarStage
             D.MasterVolume = (int)sldMaster.Value;
             D.MusicVolume = (int)sldMusic.Value;
             D.SfxVolume = (int)sldSfx.Value;
+            D.VideoVolume = (int)sldVideo.Value;
             lblMaster.Text = D.MasterVolume + "%";
             lblMusic.Text = D.MusicVolume + "%";
             lblSfx.Text = D.SfxVolume + "%";
+            lblVideo.Text = D.VideoVolume + "%";
             AudioEngine.Instance.SetVolumes(D.MasterVolume, D.MusicVolume, D.SfxVolume);
-            VideoBus.Instance.SetMasterVolume(D.MasterVolume);
+            VideoBus.Instance.SetVideoVolume(D.VideoVolume);
             MarkDirty();
         }
 

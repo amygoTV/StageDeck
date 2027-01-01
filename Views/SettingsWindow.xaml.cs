@@ -30,6 +30,7 @@ namespace StarStage.Views
             sldMaster.Value = D.MasterVolume;
             sldMusic.Value = D.MusicVolume;
             sldSfx.Value = D.SfxVolume;
+            sldVideo.Value = D.VideoVolume;
             sldDuck.Value = D.DuckLevel;
             sldDuckFade.Value = D.DuckFadeMs;
             UpdateLabels();
@@ -49,7 +50,7 @@ namespace StarStage.Views
             lblRemoteAddr.Text = RemoteControlService.Instance.IsRunning
                 ? "遥控中：" + RemoteControlService.Instance.AddressText : "";
 
-            foreach (var sld in new[] { sldMaster, sldMusic, sldSfx, sldDuck, sldDuckFade })
+            foreach (var sld in new[] { sldMaster, sldMusic, sldSfx, sldVideo, sldDuck, sldDuckFade })
                 sld.ValueChanged += (s, ev) => UpdateLabels();
         }
 
@@ -58,8 +59,18 @@ namespace StarStage.Views
             lblMaster.Text = ((int)sldMaster.Value) + "%";
             lblMusic.Text = ((int)sldMusic.Value) + "%";
             lblSfx.Text = ((int)sldSfx.Value) + "%";
+            lblVideo.Text = ((int)sldVideo.Value) + "%";
             lblDuck.Text = ((int)sldDuck.Value) + "%";
             lblDuckFade.Text = ((int)sldDuckFade.Value) + "ms";
+        }
+
+        private void btnOpenSoundSettings_Click(object sender, RoutedEventArgs e)
+        {
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:sound") { UseShellExecute = true }); }
+            catch
+            {
+                try { System.Diagnostics.Process.Start("control", "mmsys.cpl"); } catch { }
+            }
         }
 
         private void cbTheme_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
@@ -179,6 +190,7 @@ namespace StarStage.Views
             D.BroadcastHotkeys = chkBroadcast.IsChecked == true;
             D.MasterVolume = (int)sldMaster.Value;
             D.MusicVolume = (int)sldMusic.Value;
+            D.VideoVolume = (int)sldVideo.Value;
             D.SfxVolume = (int)sldSfx.Value;
             D.DuckLevel = (int)sldDuck.Value;
             D.DuckFadeMs = (int)sldDuckFade.Value;

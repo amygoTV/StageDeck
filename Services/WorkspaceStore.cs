@@ -84,6 +84,13 @@ namespace StarStage.Services
             if (d.Pages == null) d.Pages = new System.Collections.Generic.List<BoardPage>();
             if (d.Scenes == null) d.Scenes = new System.Collections.Generic.List<SceneProfile>();
             if (d.MaxMultiPlay < 1) d.MaxMultiPlay = 5;
+            if (d.SchemaVersion < 2)
+            {
+                // v1 工程视频声音默认静音，迁移为开启（用户此后仍可手动关闭）
+                d.AudioFollowVideo = true;
+                if (d.VideoVolume <= 0) d.VideoVolume = 100;
+                d.SchemaVersion = 2;
+            }
             if (d.TransitionMs < 0) d.TransitionMs = 450;
             foreach (var p in d.Pages)
                 if (p.Slots == null || p.Slots.Count < p.Columns * p.Rows) p.Slots = BoardPage.NewSlots();

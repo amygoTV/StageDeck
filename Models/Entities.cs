@@ -195,12 +195,12 @@ namespace StarStage.Models
         public string ThemeKey { get; set; } = "gala";
         public string Description { get; set; } = "";
         public List<string> PageIds { get; set; } = new List<string>();
-        public bool AudioFollowVideo { get; set; } = false;
+        public bool AudioFollowVideo { get; set; } = true;
     }
 
     public class WorkspaceData
     {
-        public int SchemaVersion { get; set; } = 1;
+        public int SchemaVersion { get; set; } = 2;
         public string ActiveSceneId { get; set; } = "scene-gala";
         public string ActivePageId { get; set; } = "page-gala-open";
         public string ThemeKey { get; set; } = "gala";
@@ -208,6 +208,7 @@ namespace StarStage.Models
 
         public TransitionType Transition { get; set; } = TransitionType.Fade;
         public int TransitionMs { get; set; } = 450;
+        public int VideoVolume { get; set; } = 100;
         public int MasterVolume { get; set; } = 90;
         public int MusicVolume { get; set; } = 80;
         public int SfxVolume { get; set; } = 90;
@@ -219,7 +220,7 @@ namespace StarStage.Models
         public bool AutoPlayNext { get; set; } = false;
         public bool ManualNext { get; set; } = false;
         public bool FadeOnStop { get; set; } = true;
-        public bool AudioFollowVideo { get; set; } = false;
+        public bool AudioFollowVideo { get; set; } = true;
         public int OutputScreenIndex { get; set; } = 0;
         public bool ShowOverlay { get; set; } = true;
         public string OverlayText { get; set; } = "";

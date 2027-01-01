@@ -55,7 +55,7 @@
                     <Grid.ColumnDefinitions><ColumnDefinition Width="130"/><ColumnDefinition Width="*"/><ColumnDefinition Width="40"/></Grid.ColumnDefinitions>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
                     <TextBlock Text="主输出 %" Foreground="{DynamicResource TextSecondary}" FontSize="12" VerticalAlignment="Center"/>
                     <Slider x:Name="sldMaster" Grid.Column="1" Minimum="0" Maximum="100"/>
@@ -69,14 +69,22 @@
                     <Slider x:Name="sldSfx" Grid.Row="2" Grid.Column="1" Minimum="0" Maximum="100"/>
                     <TextBlock x:Name="lblSfx" Grid.Row="2" Grid.Column="2" Foreground="{DynamicResource CueSfx}" FontSize="11" VerticalAlignment="Center" TextAlignment="Right"/>
 
-                    <TextBlock Text="闪避电平 %" Grid.Row="3" Foreground="{DynamicResource TextSecondary}" FontSize="12" VerticalAlignment="Center"/>
-                    <Slider x:Name="sldDuck" Grid.Row="3" Grid.Column="1" Minimum="0" Maximum="100"/>
-                    <TextBlock x:Name="lblDuck" Grid.Row="3" Grid.Column="2" Foreground="{DynamicResource Accent}" FontSize="11" VerticalAlignment="Center" TextAlignment="Right"/>
+                    <TextBlock Text="视频声音 %" Grid.Row="3" Foreground="{DynamicResource TextSecondary}" FontSize="12" VerticalAlignment="Center"/>
+                    <Slider x:Name="sldVideo" Grid.Row="3" Grid.Column="1" Minimum="0" Maximum="100"/>
+                    <TextBlock x:Name="lblVideo" Grid.Row="3" Grid.Column="2" Foreground="{DynamicResource TextPrimary}" FontSize="11" VerticalAlignment="Center" TextAlignment="Right"/>
 
-                    <TextBlock Text="闪避淡化 ms" Grid.Row="4" Foreground="{DynamicResource TextSecondary}" FontSize="12" VerticalAlignment="Center"/>
-                    <Slider x:Name="sldDuckFade" Grid.Row="4" Grid.Column="1" Minimum="80" Maximum="2000"/>
-                    <TextBlock x:Name="lblDuckFade" Grid.Row="4" Grid.Column="2" Foreground="{DynamicResource Accent}" FontSize="11" VerticalAlignment="Center" TextAlignment="Right"/>
+                    <TextBlock Text="闪避电平 %" Grid.Row="4" Foreground="{DynamicResource TextSecondary}" FontSize="12" VerticalAlignment="Center"/>
+                    <Slider x:Name="sldDuck" Grid.Row="4" Grid.Column="1" Minimum="0" Maximum="100"/>
+                    <TextBlock x:Name="lblDuck" Grid.Row="4" Grid.Column="2" Foreground="{DynamicResource Accent}" FontSize="11" VerticalAlignment="Center" TextAlignment="Right"/>
+
+                    <TextBlock Text="闪避淡化 ms" Grid.Row="5" Foreground="{DynamicResource TextSecondary}" FontSize="12" VerticalAlignment="Center"/>
+                    <Slider x:Name="sldDuckFade" Grid.Row="5" Grid.Column="1" Minimum="80" Maximum="2000"/>
+                    <TextBlock x:Name="lblDuckFade" Grid.Row="5" Grid.Column="2" Foreground="{DynamicResource Accent}" FontSize="11" VerticalAlignment="Center" TextAlignment="Right"/>
                 </Grid>
+                <TextBlock Text="声音输出设备跟随 Windows 系统默认播放设备（喇叭/耳机/声卡在系统里切换）；本机无声先检查系统音量与默认设备，再到主界面右侧勾选「视频声音跟随画面输出」。"
+                           Foreground="{DynamicResource TextMuted}" FontSize="10.5" TextWrapping="Wrap" Margin="0,8,0,6"/>
+                <Button x:Name="btnOpenSoundSettings" Content="打开 Windows 声音设置" Style="{DynamicResource ToolButton}" FontSize="11.5" Padding="8,6"
+                        HorizontalAlignment="Left" Click="btnOpenSoundSettings_Click"/>
 
                 <Separator Background="{DynamicResource Border}" Margin="0,14,0,12"/>
                 <TextBlock Text="关联：年会抽奖系统" Style="{DynamicResource SectionTitle}"/>
@@ -137,7 +145,7 @@
                     <TextBlock Text="软件渲染兼容模式（远程桌面/无独显白屏时开启；重启生效，开启后 H.264 建议转 WMV）"
                                TextWrapping="Wrap"/>
                 </CheckBox>
-                <TextBlock Text="星幕控屏 StageDeck v1.2.1 · 视频双总线 + 主素材接续 + 手机遥控 + 崩溃自愈 + 自动更新"
+                <TextBlock Text="星幕控屏 StageDeck v1.2.2 · 视频双总线 + 主素材接续 + 手机遥控 + 崩溃自愈 + 自动更新"
                            Foreground="{DynamicResource TextMuted}" FontSize="10" Margin="0,16,0,0"/>
                 <Button Content="恢复默认工程（会清空自定义按钮）" Style="{DynamicResource ToolButton}" HorizontalAlignment="Left"
                         Margin="0,10,0,0" Click="btnReset_Click"/>

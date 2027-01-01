@@ -21,6 +21,62 @@ namespace StarStage.Views
         /// <summary>节目视频自然播放结束（Loop 素材除外，Loop 会自动从头循环）</summary>
         public event Action ProgramEnded;
 
+        // ===== 播放控制（借鉴倍好用监视器控制条）：暂停/继续/进度/时长 =====
+        private MediaElement ActiveMedia => _activeIsA ? MediaA : MediaB;
+
+        public bool IsVideoPlaying
+        {
+            get
+            {
+                var m = ActiveMedia;
+                return m?.Source != null && _current?.Type == CueType.Video;
+            }
+        }
+
+        public bool IsPaused { get; private set; }
+
+        public TimeSpan Position
+        {
+            get { try { return IsVideoPlaying ? ActiveMedia.Position : TimeSpan.Zero; } catch { return TimeSpan.Zero; } }
+        }
+
+        public TimeSpan Duration
+        {
+            get
+            {
+                try
+                {
+                    var d = ActiveMedia.NaturalDuration;
+                    return IsVideoPlaying && d.HasTimeSpan ? d.TimeSpan : TimeSpan.Zero;
+                }
+                catch { return TimeSpan.Zero; }
+            }
+        }
+
+        public void TogglePause()
+        {
+            if (!IsVideoPlaying) return;
+            try
+            {
+                if (IsPaused) { ActiveMedia.Play(); IsPaused = false; }
+                else { ActiveMedia.Pause(); IsPaused = true; }
+            }
+            catch { }
+        }
+
+        public void Seek(TimeSpan t)
+        {
+            if (!IsVideoPlaying) return;
+            try { ActiveMedia.Position = t; } catch { }
+        }
+
+        public void Restart()
+        {
+            if (!IsVideoPlaying) return;
+            Seek(TimeSpan.Zero);
+            try { if (IsPaused) { ActiveMedia.Play(); IsPaused = false; } } catch { }
+        }
+
         public VideoSurface()
         {
             InitializeComponent();
@@ -48,6 +104,7 @@ namespace StarStage.Views
         {
             var gen = ++_generation;
             _current = cue;
+            IsPaused = false;
             ApplyAudio(volume, audioEnabled, ducked, duckLevel);
 
             MediaA.BeginAnimation(UIElement.OpacityProperty, null);
