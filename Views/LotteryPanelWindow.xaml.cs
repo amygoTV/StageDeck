@@ -25,6 +25,8 @@ namespace StarStage.Views
         private readonly List<Particle> _particles = new List<Particle>();
         private readonly HashSet<string> _used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private bool _rolling;
+        private Views.LotteryBigScreenWindow _bigScreen;
+        private bool _casting;
 
         private sealed class Particle
         {
@@ -47,7 +49,9 @@ namespace StarStage.Views
             {
                 var names = ParseNames();
                 if (names.Count == 0) return;
-                lblRoll.Text = names[_rnd.Next(names.Count)];
+                string n = names[_rnd.Next(names.Count)];
+                lblRoll.Text = n;
+                _bigScreen?.UpdateRoll(n);
             };
 
             _confettiTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
@@ -153,6 +157,7 @@ namespace StarStage.Views
             string winner = pool[_rnd.Next(pool.Count)];
             lblRoll.Text = winner;
             lblWinner.Text = "🎉 中奖：" + winner;
+            _bigScreen?.ShowWinner(winner);
             _used.Add(winner);
             lstWinners.Items.Insert(0, $"{DateTime.Now:HH:mm:ss}  {winner}" +
                 (chkNoRepeat.IsChecked == true ? $"（剩 {pool.Count - 1} 人）" : ""));
@@ -167,6 +172,7 @@ namespace StarStage.Views
             _used.Clear();
             UpdateNameCount();
             lblHint.Text = "已重置：全部名单重新参与抽取";
+            _bigScreen?.Reset();
         }
 
         private void btnClearHistory_Click(object sender, RoutedEventArgs e) => lstWinners.Items.Clear();
@@ -174,6 +180,36 @@ namespace StarStage.Views
         private void btnConfetti_Click(object sender, RoutedEventArgs e) => Burst(200);
 
         private void btnClose_Click(object sender, RoutedEventArgs e) => Close();
+
+        // ===== 投屏到大屏（只投滚动界面：纯黑「抽奖大屏」窗口） =====
+        private void btnCast_Click(object sender, RoutedEventArgs e)
+        {
+            if (!_casting)
+            {
+                if (_bigScreen == null || !_bigScreen.IsLoaded)
+                    _bigScreen = new Views.LotteryBigScreenWindow();
+                _bigScreen.Reset();
+                _bigScreen.Show();
+                VideoBus.Instance.StartCapture("抽奖大屏");
+                _casting = true;
+                btnCast.Content = "投屏中 · 点击停止";
+                btnCast.Style = (Style)FindResource("AccentButton");
+            }
+            else
+            {
+                VideoBus.Instance.StopCapture();
+                _casting = false;
+                btnCast.Content = "投屏到大屏";
+                btnCast.Style = (Style)FindResource("ToolButton");
+            }
+        }
+
+        protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+        {
+            if (_casting) VideoBus.Instance.StopCapture();
+            _bigScreen?.Close();
+            base.OnClosing(e);
+        }
 
         // ===== 彩带粒子 =====
         private void Burst(int count)
