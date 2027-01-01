@@ -488,8 +488,9 @@ namespace StarStage
             content.Children.Add(new TextBlock
             {
                 Text = cue == null ? "＋ 拖入文件 / 右键编辑" : cue.Title,
-                FontSize = 13.5, FontWeight = FontWeights.SemiBold,
+                FontSize = 13, FontWeight = FontWeights.SemiBold,
                 Foreground = ThemeService.Instance.GetBrush(cue == null ? "TextMuted" : "TextPrimary"),
+                TextWrapping = TextWrapping.Wrap, MaxHeight = 34,
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 VerticalAlignment = VerticalAlignment.Center
             });
@@ -500,6 +501,9 @@ namespace StarStage
                 var flags = new List<string>();
                 if (cue.Locked) flags.Add("锁");
                 if (cue.Loop) flags.Add("循环");
+                if (cue.Stretch == "UniformToFill") flags.Add("填充");
+                else if (cue.Stretch == "Fill") flags.Add("拉伸满屏");
+                if (cue.Type == CueType.Video && cue.ScreenVolume != 100) flags.Add("音" + cue.ScreenVolume + "%");
                 if (cue.StartOffsetMs > 0) flags.Add("跳" + cue.StartOffsetMs + "ms");
                 if (cue.Volume != 85) flags.Add("V" + cue.Volume);
                 if (cue.Highlight) flags.Add("★");
@@ -549,6 +553,17 @@ namespace StarStage
             }
 
             Add("编辑…", () => OpenCueEditor(slot, false));
+            if (cue != null)
+                Add("设置别名…", () =>
+                {
+                    string alias = PromptTextInput("设置别名（槽位上显示的名字）", cue.Title);
+                    if (alias != null && !string.IsNullOrWhiteSpace(alias.Trim()))
+                    {
+                        cue.Title = alias.Trim();
+                        RenderCueGrid(); MarkDirty();
+                        UpdateStatus("已设置别名：" + cue.Title);
+                    }
+                });
             if (cue != null)
             {
                 if (cue.Type == CueType.Video || cue.Type == CueType.Image || cue.Type == CueType.Color)
@@ -604,9 +619,41 @@ namespace StarStage
             menu.IsOpen = true;
         }
 
-        private void CueButton_Click(object sender, RoutedEventArgs e)
+        /// <summary>通用单行文本输入小窗：返回输入内容；取消返回 null</summary>
+        private string PromptTextInput(string title, string initial)
         {
-            int slot = (int)((Button)sender).Tag;
+            string result = null;
+            var w = new Window
+            {
+                Title = title, Width = 400, Height = 158,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                Owner = this, ResizeMode = ResizeMode.NoResize,
+                WindowStyle = WindowStyle.ToolWindow,
+                Background = ThemeService.Instance.GetBrush("BgRoot"),
+                Icon = this.Icon
+            };
+            var tb = new TextBox { Text = initial ?? "", Margin = new Thickness(14, 14, 14, 8), Style = (Style)FindResource("DarkTextBox") };
+            var ok = new Button { Content = "确定", Width = 80, Style = (Style)FindResource("AccentButton") };
+            var cancel = new Button { Content = "取消", Width = 70, Style = (Style)FindResource("ToolButton"), Margin = new Thickness(8, 0, 0, 0) };
+            ok.Click += (s, ev) => { result = tb.Text; w.Close(); };
+            cancel.Click += (s, ev) => { result = null; w.Close(); };
+            tb.KeyDown += (s, ev) =>
+            {
+                if (ev.Key == System.Windows.Input.Key.Enter) { result = tb.Text; w.Close(); ev.Handled = true; }
+                else if (ev.Key == System.Windows.Input.Key.Escape) { result = null; w.Close(); ev.Handled = true; }
+            };
+            var sp = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 14, 0) };
+            sp.Children.Add(ok); sp.Children.Add(cancel);
+            var root = new StackPanel();
+            root.Children.Add(tb); root.Children.Add(sp);
+            w.Content = root;
+            w.Loaded += (s, ev) => { tb.Focus(); tb.SelectAll(); };
+            w.ShowDialog();
+            return result;
+        }
+
+        private void CueButton_Click(object sender, RoutedEventArgs e)
+        {            int slot = (int)((Button)sender).Tag;
             _selectedSlot = slot;
             TriggerCue(CurrentPage?.Get(slot), false);
         }
