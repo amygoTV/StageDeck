@@ -18,8 +18,12 @@
             <TextBlock Text="✦ 幸运抽奖 ✦" Foreground="#FFD873" FontSize="40" FontWeight="Bold"
                        HorizontalAlignment="Center" Margin="0,0,0,30"/>
             <Viewbox MaxHeight="340" Stretch="Uniform" StretchDirection="DownOnly">
-                <TextBlock x:Name="lblRoll" Text="准备开始" Foreground="#FFE08A" FontWeight="Bold"
-                           FontSize="150" HorizontalAlignment="Center"/>
+                <StackPanel HorizontalAlignment="Center">
+                    <TextBlock x:Name="lblRoll" Text="准备开始" Foreground="#FFE08A" FontWeight="Bold"
+                               FontSize="150" HorizontalAlignment="Center"/>
+                    <TextBlock x:Name="lblRollId" Text="" Foreground="#ADFFFFFF" FontSize="58" FontWeight="SemiBold"
+                               HorizontalAlignment="Center" Margin="0,8,0,0" Visibility="Collapsed"/>
+                </StackPanel>
             </Viewbox>
             <TextBlock x:Name="lblWinner" Text="" Foreground="#FFF6D9" FontSize="42" FontWeight="SemiBold"
                        HorizontalAlignment="Center" Margin="0,28,0,0" TextWrapping="Wrap"/>
