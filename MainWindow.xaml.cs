@@ -448,11 +448,12 @@ namespace StarStage
             };
 
             var root = new Grid();
-            string rk = cue == null ? "Border" : CueTypes.ResourceKey(cue.Type);
+            // 状态条三色（v2.0.0）：播放中=绿，播放过=红，未播放=灰
+            string barKey = playing ? "PlayingColor" : (cue != null && cue.HasPlayed) ? "DangerColor" : "Border";
             root.Children.Add(new Border
             {
                 Height = 3, VerticalAlignment = VerticalAlignment.Top,
-                Background = ThemeService.Instance.GetBrush(cue == null ? "Border" : rk),
+                Background = ThemeService.Instance.GetBrush(barKey),
                 CornerRadius = new CornerRadius(7, 7, 0, 0)
             });
 
