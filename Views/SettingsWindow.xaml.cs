@@ -45,6 +45,7 @@ namespace StarStage.Views
             tbMasterPath.Text = D.MasterVideoPath ?? "";
             chkMasterAuto.IsChecked = D.MasterAutoSwitch;
             tbStandbyPath.Text = D.StandbyImagePath ?? "";
+            tbWarmupSec.Text = Math.Max(1, D.WarmupImageSeconds).ToString();
             chkSoftwareRender.IsChecked = D.SoftwareRender;
             chkAutoUpdate.IsChecked = D.AutoUpdateCheck;
             tbRemotePort.Text = D.RemotePort.ToString();
@@ -217,6 +218,7 @@ namespace StarStage.Views
             D.MasterVideoPath = tbMasterPath.Text.Trim();
             D.MasterAutoSwitch = chkMasterAuto.IsChecked == true;
             D.StandbyImagePath = tbStandbyPath.Text.Trim();
+            if (int.TryParse(tbWarmupSec.Text, out int wsec)) D.WarmupImageSeconds = Math.Max(1, Math.Min(600, wsec));
             D.SoftwareRender = chkSoftwareRender.IsChecked == true;
             D.AutoUpdateCheck = chkAutoUpdate.IsChecked == true;
             if (int.TryParse(tbRemotePort.Text, out int port)) D.RemotePort = Math.Max(1024, Math.Min(65535, port));
