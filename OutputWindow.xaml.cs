@@ -58,7 +58,6 @@ namespace StarStage
         public void UpdateOverlay(CueItem cue)
         {
             ProgramCue = cue;
-            programName.Text = cue == null ? "待机" : string.IsNullOrWhiteSpace(cue.Title) ? cue.Type.ToString() : cue.Title;
         }
 
         private void UpdateClock()
