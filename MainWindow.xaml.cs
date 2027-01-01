@@ -220,8 +220,16 @@ namespace StarStage
 
             chkOverlay.IsChecked = D.ShowOverlay;
             tbOverlay.Text = D.OverlayText ?? "";
+            tbOverlaySize.Text = D.OverlayFontSize.ToString();
+            btnOverlayColor.Background = new SolidColorBrush(ParseHexColor(D.OverlayColor));
+            sldOverlayPos.Value = Math.Max(0, Math.Min(100, D.OverlayPosition));
+            lblOverlayPos.Text = ((int)sldOverlayPos.Value) + "%";
             chkTicker.IsChecked = D.ShowTicker;
             tbTicker.Text = D.TickerText ?? "";
+            tbTickerSize.Text = D.TickerFontSize.ToString();
+            btnTickerColor.Background = new SolidColorBrush(ParseHexColor(D.TickerColor));
+            sldTickerPos.Value = Math.Max(0, Math.Min(100, D.TickerPosition));
+            lblTickerPos.Text = ((int)sldTickerPos.Value) + "%";
             tbTickerSec.Text = D.TickerSpeedSec.ToString();
             chkTimer.IsChecked = D.ShowTimer;
             tbTimerSec.Text = D.TimerSeconds.ToString();
@@ -1303,6 +1311,72 @@ namespace StarStage
         {
             if (_loading) return;
             if (int.TryParse(tbTickerSec.Text, out int sec)) { D.TickerSpeedSec = Math.Max(5, Math.Min(600, sec)); _outputWindow?.ApplySettings(D); MarkDirty(); }
+        }
+
+        private static Color ParseHexColor(string hex)
+        {
+            try
+            {
+                return string.IsNullOrWhiteSpace(hex)
+                    ? Colors.White : (Color)ColorConverter.ConvertFromString(hex.Trim());
+            }
+            catch { return Colors.White; }
+        }
+
+        private void tbOverlaySize_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (_loading) return;
+            if (int.TryParse(tbOverlaySize.Text, out int sz))
+            { D.OverlayFontSize = Math.Max(12, Math.Min(120, sz)); _outputWindow?.ApplySettings(D); MarkDirty(); }
+        }
+
+        private void tbTickerSize_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (_loading) return;
+            if (int.TryParse(tbTickerSize.Text, out int sz))
+            { D.TickerFontSize = Math.Max(12, Math.Min(120, sz)); _outputWindow?.ApplySettings(D); MarkDirty(); }
+        }
+
+        private void sldOverlayPos_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (_loading) return;
+            D.OverlayPosition = (int)Math.Round(sldOverlayPos.Value);
+            lblOverlayPos.Text = D.OverlayPosition + "%";
+            _outputWindow?.ApplySettings(D);
+            MarkDirty();
+        }
+
+        private void sldTickerPos_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (_loading) return;
+            D.TickerPosition = (int)Math.Round(sldTickerPos.Value);
+            lblTickerPos.Text = D.TickerPosition + "%";
+            _outputWindow?.ApplySettings(D);
+            MarkDirty();
+        }
+
+        private void btnOverlayColor_Click(object sender, RoutedEventArgs e) => PickCaptionColor(true);
+        private void btnTickerColor_Click(object sender, RoutedEventArgs e) => PickCaptionColor(false);
+
+        private void PickCaptionColor(bool overlay)
+        {
+            var dlg = new System.Windows.Forms.ColorDialog { FullOpen = true };
+            try { dlg.Color = System.Drawing.ColorTranslator.FromHtml(overlay ? D.OverlayColor : D.TickerColor); }
+            catch { }
+            if (dlg.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
+            string hex = $"#{dlg.Color.R:X2}{dlg.Color.G:X2}{dlg.Color.B:X2}";
+            if (overlay)
+            {
+                D.OverlayColor = hex;
+                btnOverlayColor.Background = new SolidColorBrush(ParseHexColor(hex));
+            }
+            else
+            {
+                D.TickerColor = hex;
+                btnTickerColor.Background = new SolidColorBrush(ParseHexColor(hex));
+            }
+            _outputWindow?.ApplySettings(D);
+            MarkDirty();
         }
 
         /// <summary>更多菜单：导入素材 / 扫描素材目录 / 选听页 / 联动按钮（精简主工具栏）</summary>
