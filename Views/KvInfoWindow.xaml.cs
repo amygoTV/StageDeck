@@ -11,17 +11,20 @@ namespace StarStage.Views
     public partial class KvInfoWindow : Window
     {
         private readonly Action _onChanged;
+        private readonly Action _onPreview;
         private static WorkspaceData D => WorkspaceStore.Instance.Data;
 
-        public KvInfoWindow(Action onChanged)
+        public KvInfoWindow(Action onChanged, Action onPreview = null)
         {
             InitializeComponent();
             _onChanged = onChanged;
+            _onPreview = onPreview;
             chkOnlyMaster.IsChecked = D.KvInfoOnlyOnMaster;
             Rebuild();
         }
 
         private void Notify() => _onChanged?.Invoke();
+        private void btnPreview_Click(object sender, RoutedEventArgs e) => _onPreview?.Invoke();
 
         private static Color ParseHex(string hex)
         {
