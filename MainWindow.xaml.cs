@@ -87,6 +87,7 @@ namespace StarStage
                 if (D.RemoteEnabled) RemoteControlService.Instance.Start(D.RemotePort);
                 if (D.AutoUpdateCheck) _ = UpdateService.Instance.CheckAsync(true);
                 EnsureBuiltInStandby();
+                EnsureBuiltInSfxPage();
                 RefreshModeButtons();
                 ThemeService.Instance.ThemeChanged += (s, ev) =>
                 {
@@ -222,8 +223,8 @@ namespace StarStage
             chkTimer.IsChecked = D.ShowTimer;
             tbTimerSec.Text = D.TimerSeconds.ToString();
             tbCaptureTitle.Text = D.CaptureTitleKeyword ?? "PowerPoint";
-            tbLotteryStartKey.Text = D.LotteryStartKey ?? "F5";
-            tbLotteryStopKey.Text = D.LotteryStopKey ?? "F6";
+            tbLotteryStartKey.Text = D.LotteryStartKey ?? "F10";
+            tbLotteryStopKey.Text = D.LotteryStopKey ?? "F11";
         }
 
         private void MarkDirty()
@@ -960,6 +961,49 @@ namespace StarStage
                 }
             }
             catch (Exception ex) { UpdateStatus("内置待机图初始化失败：" + ex.Message); }
+        }
+
+        /// <summary>首次运行释放内置常用音效到 Data/Sfx 并创建「常用音效」预置页（加入所有场景）</summary>
+        private void EnsureBuiltInSfxPage()
+        {
+            try
+            {
+                string dir = Path.Combine(AppContext.BaseDirectory, "Data", "Sfx");
+                Directory.CreateDirectory(dir);
+                string[] names = { "开场提示音", "结束退场提示音", "领导入场", "领导上台", "门铃", "笑声", "掌声", "欢呼声", "倒计时提示", "鼓点咚" };
+                foreach (var n in names)
+                {
+                    string path = Path.Combine(dir, n + ".wav");
+                    if (File.Exists(path)) continue;
+                    var src = Application.GetResourceStream(new Uri($"pack://application:,,,/Resources/Sfx/{n}.wav"));
+                    using (var fs = new FileStream(path, FileMode.Create))
+                        src.Stream.CopyTo(fs);
+                }
+                if (D.SfxPresetAdded) return;
+
+                // 已有同名页则不重复创建（防止手动删除后再次自动出现）
+                if (D.Pages.Any(p => p.Name == "常用音效")) { D.SfxPresetAdded = true; return; }
+                var page = new BoardPage { Name = "常用音效", Columns = 5, Rows = 2 };
+                for (int i = 0; i < names.Length; i++)
+                {
+                    page.Slots[i] = new CueItem
+                    {
+                        Title = names[i],
+                        Type = CueType.Sfx,
+                        FilePath = Path.Combine(dir, names[i] + ".wav"),
+                        Volume = 90,
+                        FadeOutMs = 300,
+                        DurationSec = 0
+                    };
+                }
+                D.Pages.Add(page);
+                foreach (var scene in D.Scenes)
+                    if (!scene.PageIds.Contains(page.Id)) scene.PageIds.Add(page.Id);
+                D.SfxPresetAdded = true;
+                WorkspaceStore.Instance.Save();
+                UpdateStatus("已创建「常用音效」预置页（10 个内置音效，A–J 快捷键触发）");
+            }
+            catch (Exception ex) { UpdateStatus("常用音效初始化失败：" + ex.Message); }
         }
 
         private void btnAudioDeck_Click(object sender, RoutedEventArgs e)
