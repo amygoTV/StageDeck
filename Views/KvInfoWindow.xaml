@@ -10,12 +10,13 @@
             <TextBlock Text="在主 KV（主素材）上叠加主办单位、协办单位、承办单位等信息；每条的位置（X%/Y%）、字号、颜色独立可调，改动即时生效并自动保存"
                        Foreground="{DynamicResource TextMuted}" FontSize="11" TextWrapping="Wrap"/>
             <Grid Margin="0,10,0,0">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                 <CheckBox x:Name="chkOnlyMaster" Content="仅在主 KV 画面显示（关闭则所有画面均显示）"
                           Foreground="{DynamicResource TextPrimary}" FontSize="12" VerticalAlignment="Center"
                           Checked="chkOnlyMaster_Changed" Unchecked="chkOnlyMaster_Changed"/>
-                <Button Content="+ 添加信息" Grid.Column="1" Style="{DynamicResource AccentButton}" Padding="10,5" Click="btnAdd_Click"/>
-                <Button Content="恢复默认三条" Grid.Column="2" Style="{DynamicResource ToolButton}" Padding="10,5" Margin="6,0,0,0" Click="btnReset_Click"/>
+                <Button Content="画面预览…" Grid.Column="1" Style="{DynamicResource ToolButton}" Padding="10,5" Click="btnPreview_Click"/>
+                <Button Content="+ 添加信息" Grid.Column="2" Style="{DynamicResource AccentButton}" Padding="10,5" Margin="6,0,0,0" Click="btnAdd_Click"/>
+                <Button Content="恢复默认三条" Grid.Column="3" Style="{DynamicResource ToolButton}" Padding="10,5" Margin="6,0,0,0" Click="btnReset_Click"/>
             </Grid>
         </StackPanel>
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,12,0,0" Padding="0,0,6,0">
