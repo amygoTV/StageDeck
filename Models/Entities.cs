@@ -251,11 +251,14 @@ namespace StarStage.Models
         // 联网：自动检查更新（GitHub Releases）
         public bool AutoUpdateCheck { get; set; } = true;
 
+        // 常用音效预置页是否已创建（只创建一次）
+        public bool SfxPresetAdded { get; set; } = false;
+
         // 外部程序关联
         public string LotteryExePath { get; set; } = "";
         public string LotteryMusicDir { get; set; } = "";
-        public string LotteryStartKey { get; set; } = "F5";
-        public string LotteryStopKey { get; set; } = "F6";
+        public string LotteryStartKey { get; set; } = "F10";
+        public string LotteryStopKey { get; set; } = "F11";
         public string PlayerExePath { get; set; } = "";
         public string DefaultPptPath { get; set; } = "";
         public string CaptureTitleKeyword { get; set; } = "PowerPoint";
