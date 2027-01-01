@@ -255,6 +255,79 @@ namespace StarStage.Services
             return GetRunningCom(type);
         }
 
+        // ===== PPT 页记忆：放映中轮询页码，逐页记忆；重新放映自动恢复到上次位置 =====
+        public event Action<int, int, string> PptPageChanged; // 当前页 / 总页数 / 文件路径
+
+        private System.Windows.Threading.DispatcherTimer _pptTimer;
+        private object _pptTrackApp;
+        private string _pptTrackPath;
+        private int _pptLastPage;
+
+        private Dictionary<string, int> PageMemory
+            => WorkspaceStore.Instance.Data.PptPageMemory ??= new Dictionary<string, int>();
+
+        private void StartPptTracking(object app, string fullPath)
+        {
+            StopPptTracking();
+            _pptTrackApp = app;
+            _pptTrackPath = fullPath;
+            _pptLastPage = PageMemory.TryGetValue(fullPath, out int p) ? p : 1;
+            _pptTimer = new System.Windows.Threading.DispatcherTimer
+            {
+                Interval = TimeSpan.FromMilliseconds(700)
+            };
+            _pptTimer.Tick += PptTrackTick;
+            _pptTimer.Start();
+        }
+
+        public void StopPptTracking()
+        {
+            if (_pptTimer != null)
+            {
+                _pptTimer.Stop();
+                _pptTimer.Tick -= PptTrackTick;
+                _pptTimer = null;
+            }
+            _pptTrackApp = null;
+            _pptTrackPath = null;
+        }
+
+        public bool PptTracking => _pptTimer != null;
+
+        private void PptTrackTick(object sender, EventArgs e)
+        {
+            try
+            {
+                dynamic app = _pptTrackApp;
+                if (app == null) { StopPptTracking(); return; }
+                dynamic win = null;
+                try { win = app.SlideShowWindow; } catch { }
+                if (win == null)
+                {
+                    // 放映窗口已关闭
+                    StopPptTracking();
+                    StatusMessage?.Invoke("PPT 放映已结束（页码已记忆，下次放映自动恢复）");
+                    return;
+                }
+                dynamic view = win.View;
+                int pos = (int)view.CurrentShowPosition;
+                int total = 0;
+                try { dynamic pres = app.ActivePresentation; total = pres?.Slides?.Count ?? 0; } catch { }
+                if (pos > 0 && pos != _pptLastPage)
+                {
+                    _pptLastPage = pos;
+                    PageMemory[_pptTrackPath] = pos;
+                    WorkspaceStore.Instance.Save();
+                }
+                if (pos > 0)
+                    PptPageChanged?.Invoke(pos, total, _pptTrackPath);
+            }
+            catch
+            {
+                StopPptTracking();
+            }
+        }
+
         public string PptOpen(string filePath, string slideArg = "")
         {
             if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
@@ -275,9 +348,25 @@ namespace StarStage.Services
                 }
                 if (pres == null) pres = app.Presentations.Open(full, false, false, true);
                 dynamic show = pres.SlideShowSettings.Run();
+                string resume = "";
                 if (int.TryParse(slideArg, out int slide) && slide > 0)
+                {
                     show.View.GotoSlide(slide);
-                return "已放映 PPT：" + Path.GetFileName(filePath);
+                }
+                else if (PageMemory.TryGetValue(full, out int last) && last > 1)
+                {
+                    try
+                    {
+                        if (last <= pres.Slides.Count)
+                        {
+                            show.View.GotoSlide(last);
+                            resume = $"（已恢复到上次第 {last} 页）";
+                        }
+                    }
+                    catch { }
+                }
+                StartPptTracking(app, full);
+                return "已放映 PPT：" + Path.GetFileName(filePath) + resume;
             }
             catch (Exception ex) { return "PPT 打开失败：" + ex.Message; }
         }
