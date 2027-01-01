@@ -181,8 +181,10 @@
                         <Button Content="选听页 [F4]" Style="{DynamicResource ToolButton}" Margin="5,0,0,0" Click="btnAudition_Click"/>
                         <Button Content="联动按钮" Style="{DynamicResource ToolButton}" Margin="5,0,0,0" Click="btnAddExternal_Click"/>
                         <Separator Width="1" Height="20" Background="{DynamicResource Border}" Margin="7,0"/>
-                        <Button x:Name="btnWarmup" Content="暖场片 [F6]" Style="{DynamicResource ToolButton}" Click="btnWarmup_Click"
-                                ToolTip="暖场片列表：开场前在大屏按顺序循环播放视频/图片"/>
+                        <Button x:Name="btnWarmup" Content="暖场模式 [F6]" Style="{DynamicResource ToolButton}" Click="btnWarmup_Click"
+                                ToolTip="暖场模式：循环播放当前素材页中的视频/图片（视频播完自动下一个、图片驻留 N 秒）；再按退出"/>
+                        <Button x:Name="btnShowMode" Content="演出模式 [F9]" Style="{DynamicResource ToolButton}" Margin="5,0,0,0" Click="btnShowMode_Click"
+                                ToolTip="演出模式：素材播放完成自动回主 KV（主素材），按快捷键或点击素材再播放下一个；开启时自动切到主 KV"/>
                         <Button x:Name="btnAudioDeck" Content="音控台 [F7]" Style="{DynamicResource ToolButton}" Margin="5,0,0,0" Click="btnAudioDeck_Click"
                                 ToolTip="独立音控台窗口：活动通道 / 进度 / 四路音量 / 闪避，可置顶拖到副屏"/>
                         <Button x:Name="btnLottery" Content="抽奖 [F8]" Style="{DynamicResource ToolButton}" Margin="5,0,0,0" Click="btnLottery_Click"
@@ -219,19 +221,35 @@
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="10">
                         <StackPanel>
                             <TextBlock Text="主输出电平" Style="{DynamicResource SectionTitle}"/>
-                            <Grid><Slider x:Name="sldMaster" Minimum="0" Maximum="100" ValueChanged="sldVolume_ValueChanged"/><TextBlock x:Name="lblMaster" Width="34" TextAlignment="Right" Foreground="{DynamicResource Accent}" FontSize="11" VerticalAlignment="Center"/></Grid>
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="56"/></Grid.ColumnDefinitions>
+                                <Slider x:Name="sldMaster" Minimum="0" Maximum="100" ValueChanged="sldVolume_ValueChanged"/>
+                                <TextBlock x:Name="lblMaster" Grid.Column="1" TextAlignment="Right" Margin="8,0,0,0" Foreground="{DynamicResource Accent}" FontSize="14" FontWeight="Bold" VerticalAlignment="Center"/>
+                            </Grid>
                             <TextBlock Text="背景音乐" Style="{DynamicResource SectionTitle}" Margin="0,10,0,0"/>
-                            <Grid><Slider x:Name="sldMusic" Minimum="0" Maximum="100" ValueChanged="sldVolume_ValueChanged"/><TextBlock x:Name="lblMusic" Width="34" TextAlignment="Right" Foreground="{DynamicResource CueAudio}" FontSize="11" VerticalAlignment="Center"/></Grid>
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="56"/></Grid.ColumnDefinitions>
+                                <Slider x:Name="sldMusic" Minimum="0" Maximum="100" ValueChanged="sldVolume_ValueChanged"/>
+                                <TextBlock x:Name="lblMusic" Grid.Column="1" TextAlignment="Right" Margin="8,0,0,0" Foreground="{DynamicResource CueAudio}" FontSize="14" FontWeight="Bold" VerticalAlignment="Center"/>
+                            </Grid>
                             <TextBlock Text="音效垫" Style="{DynamicResource SectionTitle}" Margin="0,10,0,0"/>
-                            <Grid><Slider x:Name="sldSfx" Minimum="0" Maximum="100" ValueChanged="sldVolume_ValueChanged"/><TextBlock x:Name="lblSfx" Width="34" TextAlignment="Right" Foreground="{DynamicResource CueSfx}" FontSize="11" VerticalAlignment="Center"/></Grid>
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="56"/></Grid.ColumnDefinitions>
+                                <Slider x:Name="sldSfx" Minimum="0" Maximum="100" ValueChanged="sldVolume_ValueChanged"/>
+                                <TextBlock x:Name="lblSfx" Grid.Column="1" TextAlignment="Right" Margin="8,0,0,0" Foreground="{DynamicResource CueSfx}" FontSize="14" FontWeight="Bold" VerticalAlignment="Center"/>
+                            </Grid>
                             <TextBlock Text="视频声音" Style="{DynamicResource SectionTitle}" Margin="0,10,0,0"/>
-                            <Grid><Slider x:Name="sldVideo" Minimum="0" Maximum="100" ValueChanged="sldVolume_ValueChanged"/><TextBlock x:Name="lblVideo" Width="34" TextAlignment="Right" Foreground="{DynamicResource TextPrimary}" FontSize="11" VerticalAlignment="Center"/></Grid>
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="56"/></Grid.ColumnDefinitions>
+                                <Slider x:Name="sldVideo" Minimum="0" Maximum="100" ValueChanged="sldVolume_ValueChanged"/>
+                                <TextBlock x:Name="lblVideo" Grid.Column="1" TextAlignment="Right" Margin="8,0,0,0" Foreground="{DynamicResource TextPrimary}" FontSize="14" FontWeight="Bold" VerticalAlignment="Center"/>
+                            </Grid>
 
                             <Separator Background="{DynamicResource Border}" Margin="0,14,0,12"/>
                             <TextBlock Text="语音闪避 / 解说" Style="{DynamicResource SectionTitle}"/>
                             <TextBlock Text="按住 Shift 自动降低背景音，松开恢复" Foreground="{DynamicResource TextMuted}" FontSize="10.5" Margin="0,0,0,6"/>
-                            <Grid><TextBlock Text="闪避电平" Foreground="{DynamicResource TextSecondary}" FontSize="11" VerticalAlignment="Center"/><Slider x:Name="sldDuckLevel" Minimum="0" Maximum="100" Width="135" Margin="6,0" ValueChanged="sldDuck_ValueChanged"/><TextBlock x:Name="lblDuckLevel" Width="30" TextAlignment="Right" Foreground="{DynamicResource Accent}" FontSize="11" VerticalAlignment="Center"/></Grid>
-                            <Grid Margin="0,6,0,0"><TextBlock Text="淡化时长" Foreground="{DynamicResource TextSecondary}" FontSize="11" VerticalAlignment="Center"/><Slider x:Name="sldDuckFade" Minimum="80" Maximum="2000" Width="135" Margin="6,0" ValueChanged="sldDuck_ValueChanged"/><TextBlock x:Name="lblDuckFade" Width="30" TextAlignment="Right" Foreground="{DynamicResource Accent}" FontSize="11" VerticalAlignment="Center"/></Grid>
+                            <Grid><TextBlock Text="闪避电平" Foreground="{DynamicResource TextSecondary}" FontSize="11" VerticalAlignment="Center"/><Slider x:Name="sldDuckLevel" Minimum="0" Maximum="100" Width="135" Margin="6,0" ValueChanged="sldDuck_ValueChanged"/><TextBlock x:Name="lblDuckLevel" Width="40" TextAlignment="Right" Foreground="{DynamicResource Accent}" FontSize="12.5" FontWeight="Bold" VerticalAlignment="Center"/></Grid>
+                            <Grid Margin="0,6,0,0"><TextBlock Text="淡化时长" Foreground="{DynamicResource TextSecondary}" FontSize="11" VerticalAlignment="Center"/><Slider x:Name="sldDuckFade" Minimum="80" Maximum="2000" Width="135" Margin="6,0" ValueChanged="sldDuck_ValueChanged"/><TextBlock x:Name="lblDuckFade" Width="40" TextAlignment="Right" Foreground="{DynamicResource Accent}" FontSize="12.5" FontWeight="Bold" VerticalAlignment="Center"/></Grid>
 
                             <Separator Background="{DynamicResource Border}" Margin="0,14,0,12"/>
                             <TextBlock Text="活动音频通道" Style="{DynamicResource SectionTitle}"/>
