@@ -279,7 +279,10 @@
                             <TextBlock Text="目标显示屏幕" Style="{DynamicResource SectionTitle}"/>
                             <ComboBox x:Name="cbOutputScreen" Style="{DynamicResource DarkCombo}" SelectionChanged="cbOutputScreen_SelectionChanged"/>
                             <TextBlock Text="建议双屏：主屏操作，扩展屏全屏输出；单屏时 Alt+Tab 切回" Foreground="{DynamicResource TextMuted}" FontSize="10" TextWrapping="Wrap" Margin="0,6,0,0"/>
-                            <Button Content="主 KV 单位信息（主办 / 协办 / 承办）…" Style="{DynamicResource AccentButton}" Margin="0,10,0,0" Padding="10,6" Click="btnKvInfo_Click"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <Button Content="主 KV 单位信息…" Style="{DynamicResource AccentButton}" Padding="10,6" Click="btnKvInfo_Click" ToolTip="设置主办 / 协办 / 承办等单位信息的位置、字号与颜色"/>
+                                <Button Content="画面预览…" Style="{DynamicResource ToolButton}" Padding="10,6" Margin="6,0,0,0" Click="btnLayoutPreview_Click" ToolTip="按大屏比例实时预览字幕与单位信息的位置和大小"/>
+                            </StackPanel>
 
                             <Separator Background="{DynamicResource Border}" Margin="0,14,0,12"/>
                             <CheckBox x:Name="chkOverlay" Content="大屏叠加字幕条" Foreground="{DynamicResource TextPrimary}" FontSize="12" Checked="chkOutputOption_Changed" Unchecked="chkOutputOption_Changed"/>
