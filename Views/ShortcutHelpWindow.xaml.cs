@@ -55,7 +55,9 @@ namespace StarStage.Views
                        "4) 音频/音效点一下播放、再点一下淡出停止，最多 5 路同时套播，按住 Shift 解说自动闪避；\n" +
                        "5) 顶部切换使用场景会自动切换整套主题配色；Ctrl+1–6 只换配色、Alt+1–6 换场景页面；\n" +
                        "6) 右侧「外部联动」可直接控制年会抽奖系统、系统音乐播放器与 PowerPoint，也可把 PPT/窗口画面投到大屏；\n" +
-                       "7) F6 暖场片开场前循环播放、F7 独立音控台（可拖副屏）、F8 内置抽奖（彩带特效）；待机图在设置中指定后左栏一键上屏。",
+                       "7) F6 暖场模式=循环播放当前素材页素材（视频播完自动下一个、图片驻留设置秒数，再按退出）；\n" +
+                       "8) F9 演出模式=每个素材播完自动回主 KV，按热键或点素材再播下一个；F7 独立音控台（可拖副屏）、F8 内置抽奖（彩带特效）；\n" +
+                       "9) 待机图已内置宣传图（首次启动自动生成到 Data 目录），也可在设置中换成自己的图，左栏一键上屏。",
                 FontSize = 11.5, Foreground = ThemeService.Instance.GetBrush("TextPrimary"), TextWrapping = TextWrapping.Wrap
             };
             helpList.Children.Add(tip);
