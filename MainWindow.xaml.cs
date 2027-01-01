@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using StarStage.Models;
 using StarStage.Services;
@@ -19,7 +20,6 @@ namespace StarStage
         private static WorkspaceData D => WorkspaceStore.Instance.Data;
 
         private OutputWindow _outputWindow;
-        private Views.WarmupWindow _warmupWindow;
         private Views.AudioDeckWindow _audioDeck;
         private Views.LotteryPanelWindow _lotteryPanel;
         private CueItem _clipboardCue;
@@ -75,9 +75,8 @@ namespace StarStage
                 VideoBus.Instance.PreviewChanged += cue => lblPreview.Text = cue?.Title ?? "未选源";
                 VideoBus.Instance.ProgramChanged += cue => lblProgram.Text = cue == null ? "待机（黑场）" : cue.Title;
                 VideoBus.Instance.StatusMessage += UpdateStatus;
-                WarmupService.Instance.StatusMessage += UpdateStatus;
-                WarmupService.Instance.StateChanged += () => Dispatcher.BeginInvoke(() =>
-                    lblProgram.Text = VideoBus.Instance.ProgramCue == null ? "待机（黑场）" : VideoBus.Instance.ProgramCue.Title);
+                StageModeService.Instance.StatusMessage += UpdateStatus;
+                StageModeService.Instance.StateChanged += () => Dispatcher.BeginInvoke(RefreshModeButtons);
                 ExternalLinkService.Instance.StatusMessage += UpdateStatus;
                 ExternalLinkService.Instance.PptPageChanged += (cur, total, path) => Dispatcher.BeginInvoke(() =>
                 {
@@ -87,11 +86,16 @@ namespace StarStage
                 RemoteControlService.Instance.Main = this;
                 if (D.RemoteEnabled) RemoteControlService.Instance.Start(D.RemotePort);
                 if (D.AutoUpdateCheck) _ = UpdateService.Instance.CheckAsync(true);
+                EnsureBuiltInStandby();
+                RefreshModeButtons();
                 ThemeService.Instance.ThemeChanged += (s, ev) =>
                 {
                     RenderCueGrid();
                     FillPageTabs();
                     VideoBus.Instance.RefreshAudio();
+                    // 正在显示内置待机图时，跟随主题切换配色
+                    if (VideoBus.Instance.ProgramCue?.Title == "待机图")
+                        Dispatcher.BeginInvoke(() => VideoBus.Instance.GoStandby());
                 };
 
                 // 监视器控制条（借鉴倍好用）：定时刷新节目视频进度/时长/播放状态
@@ -101,7 +105,11 @@ namespace StarStage
             }
             finally { _loading = false; }
 
-            if (VideoBus.Instance.ProgramCue == null) VideoBus.Instance.Blackout();
+            if (VideoBus.Instance.ProgramCue == null)
+            {
+                // 启动默认播放宣传待机图（未设置待机图时回退黑场）
+                if (VideoBus.Instance.GoStandby() == null) VideoBus.Instance.Blackout();
+            }
             UpdateStatus($"就绪 · 当前场景「{CurrentScene?.Name}」· 共 {D.Pages.Count} 个页面");
             Focus();
             Keyboard.Focus(this);
@@ -109,7 +117,7 @@ namespace StarStage
 
         private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
         {
-            WarmupService.Instance.Stop("程序关闭，暖场已停止");
+            StageModeService.Instance.SetMode(StageMode.Normal);
             RemoteControlService.Instance.Stop();
             AudioEngine.Instance.StopAll(false);
             VideoBus.Instance.StopCapture();
@@ -147,10 +155,9 @@ namespace StarStage
                 case "blackout": VideoBus.Instance.Blackout(); break;
                 case "master": VideoBus.Instance.GoMaster(false); break;
                 case "standby": VideoBus.Instance.GoStandby(); break;
-                case "warmup":
-                    if (WarmupService.Instance.IsActive) WarmupService.Instance.Stop();
-                    else WarmupService.Instance.Start();
-                    break;
+                case "warmup": StageModeService.Instance.ToggleWarmup(); break;
+                case "showmode": StageModeService.Instance.ToggleShow(); break;
+                case "audiodeck": btnAudioDeck_Click(null, null); break;
                 case "lottery": btnLottery_Click(null, null); break;
                 case "pause": AudioEngine.Instance.TogglePause(); break;
                 case "stopall":
@@ -912,11 +919,47 @@ namespace StarStage
         private void btnMaster_Click(object sender, RoutedEventArgs e) => VideoBus.Instance.GoMaster(false);
         private void btnStandby_Click(object sender, RoutedEventArgs e) => VideoBus.Instance.GoStandby();
 
-        private void btnWarmup_Click(object sender, RoutedEventArgs e)
+        private void btnWarmup_Click(object sender, RoutedEventArgs e) => StageModeService.Instance.ToggleWarmup();
+
+        private void btnShowMode_Click(object sender, RoutedEventArgs e) => StageModeService.Instance.ToggleShow();
+
+        /// <summary>模式按钮视觉状态：激活高亮 + 文案变化</summary>
+        private void RefreshModeButtons()
         {
-            if (_warmupWindow != null && _warmupWindow.IsLoaded) { _warmupWindow.Activate(); return; }
-            _warmupWindow = new Views.WarmupWindow { Owner = this };
-            _warmupWindow.Show();
+            var mode = StageModeService.Instance.Mode;
+            bool warm = mode == StageMode.Warmup;
+            bool show = mode == StageMode.Show;
+            btnWarmup.Content = warm ? "暖场中 ● [F6]" : "暖场模式 [F6]";
+            btnWarmup.Style = FindResource(warm ? "AccentButton" : "ToolButton") as Style;
+            btnShowMode.Content = show ? "演出中 ● [F9]" : "演出模式 [F9]";
+            btnShowMode.Style = FindResource(show ? "AccentButton" : "ToolButton") as Style;
+        }
+
+        /// <summary>首次运行释放 6 张主题化内置宣传待机图到 Data 目录；未设置过待机图时默认使用当前主题那张</summary>
+        private void EnsureBuiltInStandby()
+        {
+            try
+            {
+                string dir = Path.Combine(AppContext.BaseDirectory, "Data", "待机图");
+                Directory.CreateDirectory(dir);
+                string[] keys = { "gala", "sports", "conference", "stage", "awards", "rehearsal" };
+                foreach (var key in keys)
+                {
+                    string path = Path.Combine(dir, key + ".png");
+                    if (File.Exists(path)) continue;
+                    var frame = BitmapFrame.Create(new Uri($"pack://application:,,,/Resources/standby/{key}.png"));
+                    var enc = new PngBitmapEncoder();
+                    enc.Frames.Add(frame);
+                    using var fs = new FileStream(path, FileMode.Create);
+                    enc.Save(fs);
+                }
+                if (string.IsNullOrWhiteSpace(D.StandbyImagePath))
+                {
+                    D.StandbyImagePath = Path.Combine(dir, ThemeService.Instance.CurrentKey + ".png");
+                    WorkspaceStore.Instance.Save();
+                }
+            }
+            catch (Exception ex) { UpdateStatus("内置待机图初始化失败：" + ex.Message); }
         }
 
         private void btnAudioDeck_Click(object sender, RoutedEventArgs e)
@@ -1292,6 +1335,7 @@ namespace StarStage
                 case Key.F6: btnWarmup_Click(sender, e); e.Handled = true; return;
                 case Key.F7: btnAudioDeck_Click(sender, e); e.Handled = true; return;
                 case Key.F8: btnLottery_Click(sender, e); e.Handled = true; return;
+                case Key.F9: btnShowMode_Click(sender, e); e.Handled = true; return;
                 case Key.Left: MoveCursor(-1, 0); e.Handled = true; return;
                 case Key.Right: MoveCursor(1, 0); e.Handled = true; return;
                 case Key.Up: MoveCursor(0, -1); e.Handled = true; return;
