@@ -42,6 +42,7 @@ namespace StarStage.Services
                     if (data != null && data.Pages != null && data.Scenes != null && data.Pages.Count > 0)
                     {
                         EnsureDefaults(data);
+                        Save(data); // 把启动时抢修的迁移结果立即落盘
                         return data;
                     }
                 }
@@ -93,7 +94,25 @@ namespace StarStage.Services
             }
             if (d.TransitionMs < 0) d.TransitionMs = 450;
             foreach (var p in d.Pages)
-                if (p.Slots == null || p.Slots.Count < p.Columns * p.Rows) p.Slots = BoardPage.NewSlots();
+            {
+                if (p.Slots == null || p.Slots.Count < p.Columns * p.Rows)
+                {
+                    p.Slots = BoardPage.NewSlots();
+                    continue;
+                }
+                // 抢修旧版闭包 bug 写入 24 号及以后隐藏槽位的素材：迁回可见空槽并截断
+                if (p.Slots.Count > 24)
+                {
+                    for (int i = 24; i < p.Slots.Count; i++)
+                    {
+                        var stray = p.Slots[i];
+                        if (stray == null) continue;
+                        for (int j = 0; j < 24; j++)
+                            if (p.Slots[j] == null) { p.Slots[j] = stray; break; }
+                    }
+                    p.Slots.RemoveRange(24, p.Slots.Count - 24);
+                }
+            }
         }
 
         private static CueItem ColorCue(string title, string note, string hex)
