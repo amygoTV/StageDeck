@@ -124,6 +124,7 @@ namespace StarStage.Services
                 StatusMessage?.Invoke($"「{cue.Title}」未指定有效音频文件，右键按钮编辑");
                 return false;
             }
+            cue.HasPlayed = true;
 
             var existing = Find(cue);
             if (existing != null)
