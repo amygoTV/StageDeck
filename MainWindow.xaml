@@ -5,7 +5,7 @@
         Title="星幕控屏 · StageDeck" Icon="pack://application:,,,/Resources/icon.ico" Width="1460" Height="880" MinWidth="1200" MinHeight="700"
         WindowStartupLocation="CenterScreen" Background="{DynamicResource BgRoot}"
         PreviewKeyDown="Window_PreviewKeyDown" PreviewKeyUp="Window_PreviewKeyUp"
-        AllowDrop="True" Drop="Window_Drop">
+        AllowDrop="True" DragEnter="Window_DragEnter" DragOver="Window_DragOver" Drop="Window_Drop">
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="58"/>
@@ -70,7 +70,10 @@
                     </Grid.ColumnDefinitions>
 
                     <!-- PROGRAM 大监视器 -->
-                    <Border Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource ProgramColor}" BorderThickness="1" CornerRadius="8">
+                    <Border x:Name="programDropZone" AllowDrop="True"
+                            DragEnter="Monitor_DragEnter" DragOver="Monitor_DragOver" DragLeave="Monitor_DragLeave" Drop="Monitor_Drop"
+                            Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource ProgramColor}" BorderThickness="1" CornerRadius="8"
+                            ToolTip="拖入音视频/图片/PPT 文件：导入素材并载入预览">
                         <Grid>
                             <Grid.RowDefinitions><RowDefinition Height="26"/><RowDefinition Height="*"/><RowDefinition Height="36"/></Grid.RowDefinitions>
                             <Border Background="{DynamicResource BgCard}" CornerRadius="7,7,0,0">
@@ -103,7 +106,10 @@
                     </Border>
 
                     <!-- PREVIEW 预览监视器 -->
-                    <Border Grid.Column="1" Margin="8,0,0,0" Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="8">
+                    <Border x:Name="previewDropZone" Grid.Column="1" Margin="8,0,0,0" AllowDrop="True"
+                            DragEnter="Monitor_DragEnter" DragOver="Monitor_DragOver" DragLeave="Monitor_DragLeave" Drop="Monitor_Drop"
+                            Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="8"
+                            ToolTip="拖入音视频/图片/PPT 文件：导入素材并载入 PREVIEW 预览">
                         <Grid>
                             <Grid.RowDefinitions><RowDefinition Height="26"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                             <Border Background="{DynamicResource BgCard}" CornerRadius="7,7,0,0">
