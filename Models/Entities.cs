@@ -175,10 +175,12 @@ namespace StarStage.Models
         public int SlotCount => Columns * Rows;
 
         public CueItem Get(int index)
-            => index >= 0 && index < Slots.Count ? Slots[index] : null;
+            => index >= 0 && index < Math.Min(Slots.Count, 24) ? Slots[index] : null;
 
         public void Set(int index, CueItem cue)
         {
+            // 界面固定 24 槽；越界写入会生成不可见的幽灵槽位，必须拒绝
+            if (index < 0 || index >= 24) return;
             while (Slots.Count <= index) Slots.Add(null);
             Slots[index] = cue;
         }
