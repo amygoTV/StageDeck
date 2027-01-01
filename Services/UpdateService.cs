@@ -126,8 +126,11 @@ namespace StarStage.Services
             Busy = true;
             try
             {
-                string exePath = Assembly.GetExecutingAssembly().Location;
-                if (string.IsNullOrEmpty(exePath)) exePath = Process.GetCurrentProcess().MainModule?.FileName ?? "";
+                // 单文件发布下 Assembly.Location 为空，用 MainModule 定位自身 exe（自动更新替换目标）
+                string exePath = Process.GetCurrentProcess().MainModule?.FileName ?? "";
+                if (string.IsNullOrEmpty(exePath))
+                    exePath = Path.Combine(AppContext.BaseDirectory,
+                        Process.GetCurrentProcess().ProcessName + ".exe");
                 string tmp = Path.Combine(Path.GetTempPath(), "StageDeck-update.exe");
 
                 StatusMessage?.Invoke($"正在下载新版本（{AssetSize / 1024 / 1024} MB）…");
