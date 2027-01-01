@@ -8,6 +8,9 @@
     <Grid>
         <views:VideoSurface x:Name="outputSurface"/>
 
+        <!-- 主 KV 单位信息叠加层（主办/协办/承办等，每条独立可调位置、字号、颜色，v2.2.0） -->
+        <Canvas x:Name="kvInfoHost" IsHitTestVisible="False" ClipToBounds="True"/>
+
         <!-- 滚动字幕（横向循环滚动，位置/字号/颜色可调，v2.1.0） -->
         <Grid x:Name="tickerHost" VerticalAlignment="Top" HorizontalAlignment="Stretch" Height="46"
               Background="#B3000000" ClipToBounds="True" Visibility="Collapsed">
