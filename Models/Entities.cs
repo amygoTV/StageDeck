@@ -231,6 +231,20 @@ namespace StarStage.Models
         public string MasterVideoPath { get; set; } = "";
         public bool MasterAutoSwitch { get; set; } = true;
 
+        // 待机图：开场前 / 间隙一键显示的画面（类似倍好用待机图）
+        public string StandbyImagePath { get; set; } = "";
+
+        // 暖场片列表：开场前在大屏按顺序循环播放（视频播完自动下一个，图片驻留 N 秒）
+        public List<string> WarmupFiles { get; set; } = new List<string>();
+        public int WarmupImageSeconds { get; set; } = 10;
+
+        // PPT 页记忆：完整文件路径 → 上次放映到的页码，重新放映自动恢复
+        public Dictionary<string, int> PptPageMemory { get; set; } = new Dictionary<string, int>();
+
+        // 内置抽奖面板：名单（每行一个）与不重复抽取模式
+        public string LotteryNames { get; set; } = "";
+        public bool LotteryNoRepeat { get; set; } = true;
+
         // 手机网页遥控（同 WiFi）
         public bool RemoteEnabled { get; set; } = true;
         public int RemotePort { get; set; } = 8866;
