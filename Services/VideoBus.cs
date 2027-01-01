@@ -175,7 +175,7 @@ namespace StarStage.Services
 
         public void Blackout()
         {
-            if (WarmupService.Instance.IsActive) WarmupService.Instance.Stop("手动黑场，暖场已停止");
+            StageModeService.Instance.StopWarmup("手动黑场，暖场已停止");
             var black = new CueItem { Title = "黑场", Type = CueType.Color, ColorHex = "#000000" };
             ProgramCue = black;
             ShowToSurfaces(black, true);
@@ -183,25 +183,34 @@ namespace StarStage.Services
             StatusMessage?.Invoke("已切至黑场");
         }
 
-        /// <summary>一键待机图：把设置中指定的待机图片推上节目输出（开场前 / 间隙画面）</summary>
+        /// <summary>一键待机图：把待机图片推上节目输出（开场前 / 间隙画面）；内置待机图自动跟随当前场景主题配色</summary>
         public CueItem GoStandby()
         {
             var d = WorkspaceStore.Instance.Data;
-            if (string.IsNullOrWhiteSpace(d.StandbyImagePath) || !File.Exists(d.StandbyImagePath))
+            string path = d.StandbyImagePath;
+            // 内置宣传待机图跟随主题：路径位于 Data\待机图 目录内（或未设置）时，按当前主题选择对应配色变体
+            string builtinDir = Path.Combine(AppContext.BaseDirectory, "Data", "待机图");
+            if (string.IsNullOrWhiteSpace(path) ||
+                path.StartsWith(builtinDir, StringComparison.OrdinalIgnoreCase))
+            {
+                string themed = Path.Combine(builtinDir, ThemeService.Instance.CurrentKey + ".png");
+                if (File.Exists(themed)) path = themed;
+            }
+            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
             {
                 StatusMessage?.Invoke("未设置待机图：请在 设置 → 待机图 中选择图片文件");
                 return null;
             }
-            if (WarmupService.Instance.IsActive) WarmupService.Instance.Stop("手动待机，暖场已停止");
+            StageModeService.Instance.StopWarmup("手动待机，暖场已停止");
             var cue = new CueItem
             {
                 Title = "待机图",
                 Type = CueType.Image,
-                FilePath = d.StandbyImagePath,
+                FilePath = path,
                 Volume = 100
             };
             var shown = QuickPlay(cue);
-            if (shown != null) StatusMessage?.Invoke("已切至待机图");
+            if (shown != null) StatusMessage?.Invoke("已切至待机图（当前主题：" + ThemeService.Instance.CurrentKey + "）");
             return shown;
         }
 
@@ -215,9 +224,16 @@ namespace StarStage.Services
         private void OnSurfaceEnded()
         {
             if (_endHandled) return; // 双画面同时到结尾，去重
-            // 暖场循环优先：暖场素材自然播完 → 前进到下一个
-            if (WarmupService.Instance.OnProgramEnded(ProgramCue)) { _endHandled = true; return; }
+            // 暖场模式优先：暖场素材自然播完 → 前进到下一个（循环）
+            if (StageModeService.Instance.OnProgramEnded(ProgramCue)) { _endHandled = true; return; }
             var d = WorkspaceStore.Instance.Data;
+            // 演出模式：素材播放完成自动跳转主 KV，按快捷键/点素材再播放下一个
+            if (StageModeService.Instance.Mode == StageMode.Show)
+            {
+                _endHandled = true;
+                GoMaster(true);
+                return;
+            }
             if (!d.MasterAutoSwitch) return;
             if (string.IsNullOrWhiteSpace(d.MasterVideoPath) || !File.Exists(d.MasterVideoPath)) return;
             _endHandled = true;
@@ -233,7 +249,7 @@ namespace StarStage.Services
                 if (!auto) StatusMessage?.Invoke("未设置主素材：请在 设置 → 主素材 中选择图片或视频文件");
                 return null;
             }
-            if (!auto && WarmupService.Instance.IsActive) WarmupService.Instance.Stop("手动主素材，暖场已停止");
+            if (!auto) StageModeService.Instance.StopWarmup("手动主素材，暖场已停止");
             if (ProgramCue != null && ProgramCue.Type != CueType.Audio && ProgramCue.Type != CueType.Sfx &&
                 string.Equals(Path.GetFullPath(ProgramCue.FilePath), Path.GetFullPath(d.MasterVideoPath), StringComparison.OrdinalIgnoreCase))
                 return ProgramCue; // 已在主素材上，避免重复切换
