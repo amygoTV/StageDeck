@@ -122,6 +122,14 @@ namespace StarStage.Models
             set { if (_isPlaying != value) { _isPlaying = value; OnPropertyChanged(); } }
         }
 
+        private bool _hasPlayed;
+        [System.Text.Json.Serialization.JsonIgnore]
+        public bool HasPlayed
+        {
+            get => _hasPlayed;
+            set { if (_hasPlayed != value) { _hasPlayed = value; OnPropertyChanged(); } }
+        }
+
         private double _progress;
         [System.Text.Json.Serialization.JsonIgnore]
         public double Progress
