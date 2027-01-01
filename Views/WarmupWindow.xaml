@@ -1,0 +1,46 @@
+<Window x:Class="StarStage.Views.WarmupWindow"
+        Icon="pack://application:,,,/Resources/icon.ico"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="暖场片列表 · 开场前循环播放" Width="640" Height="560" MinHeight="480"
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource BgRoot}">
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel>
+            <TextBlock Text="暖场片播放列表（按顺序循环）" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource Accent}"/>
+            <TextBlock Text="开场前在大屏依次播放：视频自然播完自动切下一个，图片驻留指定秒数；播完最后一个回到第一个循环，直到手动停止或切黑场 / 主素材 / 待机图。"
+                       Foreground="{DynamicResource TextMuted}" FontSize="10.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
+        </StackPanel>
+
+        <ListBox x:Name="lstFiles" Grid.Row="1" Margin="0,10,0,0" Background="{DynamicResource BgCard}"
+                 BorderBrush="{DynamicResource Border}" Foreground="{DynamicResource TextPrimary}"
+                 SelectionMode="Extended" AllowDrop="True" Drop="lstFiles_Drop" DragEnter="lstFiles_DragEnter"/>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,10,0,0">
+            <Button Content="添加文件…" Style="{DynamicResource ToolButton}" Padding="9,5" Click="btnAdd_Click"/>
+            <Button Content="移除选中" Style="{DynamicResource ToolButton}" Padding="9,5" Margin="5,0,0,0" Click="btnRemove_Click"/>
+            <Button Content="上移" Style="{DynamicResource ToolButton}" Padding="9,5" Margin="5,0,0,0" Click="btnUp_Click"/>
+            <Button Content="下移" Style="{DynamicResource ToolButton}" Padding="9,5" Margin="5,0,0,0" Click="btnDown_Click"/>
+            <Button Content="清空" Style="{DynamicResource ToolButton}" Padding="9,5" Margin="5,0,0,0" Click="btnClear_Click"/>
+            <Border Width="1" Height="22" Background="{DynamicResource Border}" Margin="9,0"/>
+            <TextBlock Text="图片驻留" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" VerticalAlignment="Center"/>
+            <TextBox x:Name="tbImageSec" Style="{DynamicResource DarkTextBox}" Width="46" Text="10" TextChanged="tbImageSec_TextChanged"/>
+            <TextBlock Text="秒" Foreground="{DynamicResource TextMuted}" FontSize="11" VerticalAlignment="Center" Margin="3,0,0,0"/>
+        </StackPanel>
+
+        <Grid Grid.Row="3" Margin="0,12,0,0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <TextBlock x:Name="lblState" Text="" Foreground="{DynamicResource PlayingColor}" FontSize="11.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Button x:Name="btnToggle" Content="开始暖场" Style="{DynamicResource AccentButton}" Width="96" Padding="9,6" Click="btnToggle_Click"/>
+                <Button Content="关闭" Style="{DynamicResource ToolButton}" Width="66" Margin="8,0,0,0" Padding="9,6" Click="btnClose_Click"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>
