@@ -20,7 +20,6 @@ namespace StarStage
         private static WorkspaceData D => WorkspaceStore.Instance.Data;
 
         private OutputWindow _outputWindow;
-        private Views.AudioDeckWindow _audioDeck;
         private Views.LotteryPanelWindow _lotteryPanel;
         private Views.KvInfoWindow _kvInfoWindow;
         private Views.LayoutPreviewWindow _layoutPreviewWindow;
@@ -171,7 +170,6 @@ namespace StarStage
                 case "standby": VideoBus.Instance.GoStandby(); break;
                 case "warmup": StageModeService.Instance.ToggleWarmup(); break;
                 case "showmode": StageModeService.Instance.ToggleShow(); break;
-                case "audiodeck": btnAudioDeck_Click(null, null); break;
                 case "lottery": btnLottery_Click(null, null); break;
                 case "pause": AudioEngine.Instance.TogglePause(); break;
                 case "stopall":
@@ -358,6 +356,7 @@ namespace StarStage
                     BorderThickness = new Thickness(1),
                     Cursor = System.Windows.Input.Cursors.Hand
                 };
+                btn.ToolTip = "双击重命名 · 右键复制 / 删除";
                 btn.Click += (s, ev) =>
                 {
                     D.ActivePageId = page.Id;
@@ -365,6 +364,27 @@ namespace StarStage
                     RenderCueGrid();
                     MarkDirty();
                 };
+                btn.MouseDoubleClick += (s, ev) =>
+                {
+                    ev.Handled = true; // 双击页签直接改名
+                    RenamePage(page);
+                };
+                var cm = new ContextMenu
+                {
+                    Background = ThemeService.Instance.GetBrush("BgPanel"),
+                    Foreground = ThemeService.Instance.GetBrush("TextPrimary")
+                };
+                var miRename = new MenuItem { Header = "重命名页面…" };
+                miRename.Click += (s, ev) => RenamePage(page);
+                var miDup = new MenuItem { Header = "复制此页" };
+                miDup.Click += (s, ev) => DuplicatePage(page);
+                var miDel = new MenuItem { Header = "删除此页" };
+                miDel.Click += (s, ev) => DeletePage(page);
+                cm.Items.Add(miRename);
+                cm.Items.Add(miDup);
+                cm.Items.Add(new Separator());
+                cm.Items.Add(miDel);
+                btn.ContextMenu = cm;
                 pageTabs.Children.Add(btn);
             }
         }
@@ -375,23 +395,74 @@ namespace StarStage
             if (scene == null) return;
             BoardPage np;
             if (duplicate && CurrentPage != null) np = CurrentPage.Clone();
-            else np = new BoardPage { Name = "新页面 " + (scene.PageIds.Count + 1), Slots = BoardPage.NewSlots() };
+            else np = new BoardPage { Name = NextPageName(scene), Slots = BoardPage.NewSlots() };
             D.Pages.Add(np);
             scene.PageIds.Add(np.Id);
             D.ActivePageId = np.Id;
             FillPageTabs();
             RenderCueGrid();
             MarkDirty();
-            UpdateStatus((duplicate ? "已复制页面：" : "已新增页面：") + np.Name);
+            UpdateStatus((duplicate ? "已复制页面：" : "已新增页面：") + np.Name
+                + (duplicate ? "" : "（点「重命名页」或双击页签可改名）"));
+        }
+
+        /// <summary>新页默认名：从「新页面 N」起找第一个未被占用的名字</summary>
+        private string NextPageName(SceneProfile scene)
+        {
+            int n = scene.PageIds.Count + 1;
+            while (true)
+            {
+                string name = "新页面 " + n;
+                if (!D.Pages.Any(p => p.Name == name)) return name;
+                n++;
+            }
         }
 
         private void btnAddPage_Click(object sender, RoutedEventArgs e) => AddPage(false);
         private void btnDupPage_Click(object sender, RoutedEventArgs e) => AddPage(true);
+        private void btnRenamePage_Click(object sender, RoutedEventArgs e) => RenamePage(CurrentPage);
 
-        private void btnDelPage_Click(object sender, RoutedEventArgs e)
+        /// <summary>重命名页面（按钮 / 双击页签 / 页签右键菜单共用）：去首尾空格、空名不生效、上限 30 字</summary>
+        private void RenamePage(BoardPage page)
+        {
+            if (page == null) return;
+            string input = PromptTextInput("重命名页面", page.Name);
+            if (input == null) return; // 取消
+            string name = input.Trim();
+            if (name.Length == 0)
+            {
+                UpdateStatus("页面名称不能为空，已保留原名");
+                return;
+            }
+            if (name.Length > 30) name = name.Substring(0, 30);
+            if (name == page.Name) return;
+            page.Name = name;
+            StageModeService.Instance.NotifyPageRenamed(page.Id, name);
+            FillPageTabs();
+            MarkDirty();
+            UpdateStatus("已重命名页面：" + name);
+        }
+
+        private void DuplicatePage(BoardPage source)
         {
             var scene = CurrentScene;
-            var page = CurrentPage;
+            if (scene == null || source == null) return;
+            var np = source.Clone();
+            D.Pages.Add(np);
+            int idx = scene.PageIds.IndexOf(source.Id);
+            scene.PageIds.Insert(idx >= 0 ? idx + 1 : scene.PageIds.Count, np.Id);
+            D.ActivePageId = np.Id;
+            FillPageTabs();
+            RenderCueGrid();
+            MarkDirty();
+            UpdateStatus("已复制页面：" + np.Name);
+        }
+
+        private void btnDelPage_Click(object sender, RoutedEventArgs e) => DeletePage(CurrentPage);
+
+        private void DeletePage(BoardPage page)
+        {
+            var scene = CurrentScene;
             if (scene == null || page == null) return;
             if (scene.PageIds.Count <= 1)
             {
@@ -400,12 +471,15 @@ namespace StarStage
             }
             if (System.Windows.MessageBox.Show($"确定删除页面「{page.Name}」及其全部按钮？", "删除页面",
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+            bool wasActive = page.Id == D.ActivePageId;
             scene.PageIds.Remove(page.Id);
             D.Pages.Remove(page);
-            D.ActivePageId = scene.PageIds[0];
+            if (wasActive)
+                D.ActivePageId = scene.PageIds.Count > 0 ? scene.PageIds[0] : (D.Pages.FirstOrDefault()?.Id ?? "");
             FillPageTabs();
             RenderCueGrid();
             MarkDirty();
+            UpdateStatus("已删除页面：" + page.Name);
         }
 
         private void tbPageNote_TextChanged(object sender, TextChangedEventArgs e)
@@ -720,8 +794,36 @@ namespace StarStage
                     break;
                 case CueType.Audio:
                 case CueType.Sfx:
-                    AudioEngine.Instance.Trigger(cue);
+                    if (AudioEngine.Instance.Trigger(cue)) RunAudioLinkage(cue);
                     break;
+            }
+        }
+
+        /// <summary>
+        /// 音频演出联动（右键 → 编辑 →「演出联动」配置，随工程保存）：
+        /// · 联动图片：音频触发的同时把关联图片自动上大屏（音乐 + 画面的组合播出）；
+        /// · 联动 PPT 页：放映中的 PPT 自动跳到第 N 页（配合 PPT 窗口投屏即成「第 N 页讲解 + 配音」）。
+        /// 普通模式与演出模式统一生效。
+        /// </summary>
+        private void RunAudioLinkage(CueItem cue)
+        {
+            if (cue == null) return;
+            if (!string.IsNullOrWhiteSpace(cue.LinkImagePath) && File.Exists(cue.LinkImagePath))
+            {
+                VideoBus.Instance.QuickPlay(new CueItem
+                {
+                    Title = cue.Title + " · 联动图",
+                    Type = CueType.Image,
+                    FilePath = cue.LinkImagePath,
+                    Loop = false,
+                    Volume = 100
+                });
+                UpdateStatus("音频联动图已上屏：" + Path.GetFileName(cue.LinkImagePath));
+            }
+            if (cue.LinkPptPage > 0)
+            {
+                var msg = ExternalLinkService.Instance.PptControl(cue.LinkPptPage.ToString());
+                UpdateStatus(msg);
             }
         }
 
@@ -1244,15 +1346,6 @@ namespace StarStage
                 UpdateStatus("已创建「常用音效」预置页（10 个内置音效，A–J 快捷键触发）");
             }
             catch (Exception ex) { UpdateStatus("常用音效初始化失败：" + ex.Message); }
-        }
-
-        private void btnAudioDeck_Click(object sender, RoutedEventArgs e)
-        {
-            if (_audioDeck != null && _audioDeck.IsLoaded) { _audioDeck.Activate(); return; }
-            _audioDeck = new Views.AudioDeckWindow { Owner = this };
-            _audioDeck.Left = Left + ActualWidth + 10;
-            _audioDeck.Top = Top;
-            _audioDeck.Show();
         }
 
         private void btnLottery_Click(object sender, RoutedEventArgs e)
@@ -1814,7 +1907,6 @@ namespace StarStage
                 case Key.F4: btnAudition_Click(sender, e); e.Handled = true; return;
                 case Key.F5: btnSave_Click(sender, e); e.Handled = true; return;
                 case Key.F6: btnWarmup_Click(sender, e); e.Handled = true; return;
-                case Key.F7: btnAudioDeck_Click(sender, e); e.Handled = true; return;
                 case Key.F8: btnLottery_Click(sender, e); e.Handled = true; return;
                 case Key.F9: btnShowMode_Click(sender, e); e.Handled = true; return;
                 case Key.Left: MoveCursor(-1, 0); e.Handled = true; return;
