@@ -17,8 +17,9 @@ namespace StarStage.Services
 
     /// <summary>
     /// 舞台模式服务：
-    /// · 暖场模式：循环播放「当前选中素材页」中的视频/图片素材——视频自然播完自动切下一个，
-    ///   图片驻留 WarmupImageSeconds 秒后前进，播完最后一个回到第一个，直到退出暖场或手动黑场/待机/主素材。
+    /// · 暖场模式：素材列表循环——播放「当前选中素材页」中的视频/图片素材：视频自然播完自动切下一个，
+    ///   图片驻留 WarmupImageSeconds 秒后前进，播完最后一个回到第一个；暖场期间任何情况都不跳主 KV
+    ///   （暖场中手动上屏的素材播完后同样回到暖场列表继续循环），直到退出暖场或手动黑场/待机/主素材。
     /// · 演出模式：每个素材播放完成后自动跳转主 KV（主素材），按快捷键或点击素材再播放下一个。
     /// </summary>
     public sealed class StageModeService
@@ -60,6 +61,8 @@ namespace StarStage.Services
                     break;
                 case StageMode.Show:
                     StopImageTimer();
+                    _currentCue = null;
+                    _paths.Clear();
                     Mode = StageMode.Show;
                     StateChanged?.Invoke();
                     StatusMessage?.Invoke("演出模式已开启：素材播放完成自动回主 KV，点素材/按热键播放下一个");
@@ -71,6 +74,7 @@ namespace StarStage.Services
                     StopImageTimer();
                     Mode = StageMode.Normal;
                     _currentCue = null;
+                    _paths.Clear();
                     StateChanged?.Invoke();
                     if (wasWarmup) StatusMessage?.Invoke("已退出暖场模式");
                     else StatusMessage?.Invoke("已退出演出模式");
@@ -120,14 +124,17 @@ namespace StarStage.Services
         }
 
         /// <summary>
-        /// VideoBus 节目画面自然播放结束时回调。
-        /// 暖场模式且结束的正是当前暖场素材时返回 true 并前进到下一个（循环）。
+        /// VideoBus 节目画面自然播放结束时回调（仅暖场模式调用）。
+        /// 暖场只做列表循环：当前暖场素材播完 → 下一个（末尾回到第一个）；
+        /// 暖场中手动上屏的其它素材播完 → 回到暖场列表继续循环；永远不跳主 KV。
         /// </summary>
         public bool OnProgramEnded(CueItem endedCue)
         {
-            if (Mode != StageMode.Warmup || endedCue == null) return false;
-            if (!ReferenceEquals(_currentCue, endedCue)) return false;
-            Advance();
+            if (Mode != StageMode.Warmup || _paths.Count == 0) return false;
+            if (endedCue != null && ReferenceEquals(_currentCue, endedCue))
+                Advance();
+            else
+                PlayCurrent(null);
             return true;
         }
 
