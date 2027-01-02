@@ -80,6 +80,24 @@
                     </Grid>
                 </StackPanel>
 
+                <StackPanel x:Name="pnlLinkage">
+                    <TextBlock Text="演出联动（音乐 / 音效触发时同步执行）" Style="{DynamicResource SectionTitle}" Margin="0,10,0,0"/>
+                    <DockPanel>
+                        <Button Content="清除" DockPanel.Dock="Right" Style="{DynamicResource ToolButton}" Margin="6,0,0,0" Click="btnClearLinkImage_Click"/>
+                        <Button Content="浏览…" DockPanel.Dock="Right" Style="{DynamicResource ToolButton}" Margin="6,0,0,0" Click="btnBrowseLinkImage_Click"/>
+                        <TextBox x:Name="tbLinkImage" Style="{DynamicResource DarkTextBox}" IsReadOnly="True"
+                                 ToolTip="音频触发时该图片自动上大屏（演出组合：音乐 + 画面）"/>
+                    </DockPanel>
+                    <TextBlock Text="联动图片：音频播出的同时把这张图上大屏" Foreground="{DynamicResource TextMuted}" FontSize="10" Margin="0,4,0,0"/>
+                    <Grid Margin="0,7,0,0">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="100"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <TextBlock Text="联动 PPT 页" Foreground="{DynamicResource TextSecondary}" FontSize="12" VerticalAlignment="Center"/>
+                        <TextBox x:Name="tbLinkPptPage" Grid.Column="1" Style="{DynamicResource DarkTextBox}" Text="0"
+                                 ToolTip="音频触发时放映中的 PPT 自动跳到第 N 页；0 = 不联动（需 PPT 已在放映，配合窗口投屏上大屏）"/>
+                    </Grid>
+                    <TextBlock Text="例：颁奖音乐触发 → 大屏上颁奖背景图 + PPT 跳到获奖名单页" Foreground="{DynamicResource TextMuted}" FontSize="10" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                </StackPanel>
+
                 <TextBlock Text="快捷键与备注" Style="{DynamicResource SectionTitle}" Margin="0,11,0,0"/>
                 <Grid>
                     <Grid.ColumnDefinitions><ColumnDefinition Width="100"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
