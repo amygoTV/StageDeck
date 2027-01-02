@@ -21,6 +21,46 @@ namespace StarStage.Services
         public event Action ChannelsChanged;
         public event Action<CueItem> AutoNextRequested;
         public event Action<string> StatusMessage;
+        /// <summary>音乐/音效自然播放到结尾（非循环、非手动停止）时触发</summary>
+        public event Action<CueItem> CueFinishedNaturally;
+        /// <summary>被手动淡出停止（再点按钮 / 停止全部 / 新音乐替换旧音乐）时触发</summary>
+        public event Action<CueItem> CueStoppedManually;
+
+        /// <summary>正在播放的背景音乐快照（主界面右下角进度条用）</summary>
+        public sealed class NowPlayingInfo
+        {
+            public string Title;
+            public string FilePath;
+            public TimeSpan Position;
+            public TimeSpan Duration;
+            public int VolumePercent;
+            public bool Paused;
+        }
+
+        /// <summary>取最近开始且未在淡出的背景音乐通道信息；无则返回 null</summary>
+        public NowPlayingInfo GetNowPlayingMusic()
+        {
+            Channel best = null;
+            foreach (var ch in _channels)
+            {
+                if (!ch.IsMusic || ch.FadingOut) continue;
+                if (best == null || ch.StartedAt > best.StartedAt) best = ch;
+            }
+            if (best == null) return null;
+            var np = new NowPlayingInfo
+            {
+                Title = best.Cue?.Title ?? "",
+                FilePath = best.Cue?.FilePath ?? "",
+                Duration = best.Duration,
+                VolumePercent = (int)Math.Round(best.CurrentVolume * 100),
+                Paused = best.Paused
+            };
+            try { np.Position = best.Player.Position; } catch { }
+            if (np.Duration <= TimeSpan.Zero && best.Cue.DurationSec > 0)
+                np.Duration = TimeSpan.FromSeconds(best.Cue.DurationSec);
+            if (np.Duration > TimeSpan.Zero && np.Position > np.Duration) np.Position = np.Duration;
+            return np;
+        }
 
         private sealed class Channel
         {
@@ -216,6 +256,8 @@ namespace StarStage.Services
             {
                 RunOnUi(() =>
                 {
+                    channel.Stopping = true;
+                    CueStoppedManually?.Invoke(channel.Cue); // 播放失败也让暖场列表继续
                     Remove(channel);
                     StatusMessage?.Invoke($"无法播放「{cue.Title}」：文件格式不受支持或文件损坏");
                 });
@@ -244,9 +286,18 @@ namespace StarStage.Services
             foreach (var ch in new List<Channel>(_channels))
             {
                 if (fade)
+                {
                     FadeOutAndRemove(ch, Math.Max(120, ch.Cue.FadeOutMs));
+                }
                 else
+                {
+                    // 立即停止同样要通知（暖场列表据此继续下一个）
+                    ch.Stopping = true;
+                    ch.Cue.IsPlaying = false;
+                    CuePlayStateChanged?.Invoke(ch.Cue, false);
+                    CueStoppedManually?.Invoke(ch.Cue);
                     Remove(ch);
+                }
             }
             _lastFinished = null;
             ChannelsChanged?.Invoke();
@@ -321,6 +372,7 @@ namespace StarStage.Services
             ch.FadeOutRate = Math.Max(0.003, ch.CurrentVolume / Math.Max(0.03, fadeMs / 1000.0));
             ch.Cue.IsPlaying = false;
             CuePlayStateChanged?.Invoke(ch.Cue, false);
+            CueStoppedManually?.Invoke(ch.Cue);
         }
 
         private void Remove(Channel ch)
@@ -390,6 +442,7 @@ namespace StarStage.Services
                                 _lastFinished = ch.Cue;
                                 Remove(ch);
                                 changed = true;
+                                CueFinishedNaturally?.Invoke(ch.Cue);
                                 if (_autoNext && !_manualNext)
                                     AutoNextRequested?.Invoke(_lastFinished);
                             }
