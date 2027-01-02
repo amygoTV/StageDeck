@@ -40,6 +40,10 @@ namespace StarStage.Views
             lblScreenVol.Text = ((int)sldScreenVol.Value) + "%";
             pnlDisplay.Visibility = source.Type == CueType.Video || source.Type == CueType.Image
                 ? Visibility.Visible : Visibility.Collapsed;
+            pnlLinkage.Visibility = source.Type == CueType.Audio || source.Type == CueType.Sfx
+                ? Visibility.Visible : Visibility.Collapsed;
+            tbLinkImage.Text = source.LinkImagePath ?? "";
+            tbLinkPptPage.Text = source.LinkPptPage.ToString();
 
             tbTitle.Text = source.Title;
             tbFile.Text = source.FilePath ?? "";
@@ -64,6 +68,9 @@ namespace StarStage.Views
             if (cbType.SelectedIndex == 5 && cbAction.SelectedIndex == 0) cbAction.SelectedIndex = 1;
             if (pnlDisplay != null)
                 pnlDisplay.Visibility = cbType.SelectedIndex == 0 || cbType.SelectedIndex == 1
+                    ? Visibility.Visible : Visibility.Collapsed;
+            if (pnlLinkage != null)
+                pnlLinkage.Visibility = cbType.SelectedIndex == 2 || cbType.SelectedIndex == 3
                     ? Visibility.Visible : Visibility.Collapsed;
         }
 
@@ -98,6 +105,18 @@ namespace StarStage.Views
                     cbType.SelectedIndex = (int)CueType.Audio;
             }
         }
+
+        private void btnBrowseLinkImage_Click(object sender, RoutedEventArgs e)
+        {
+            var dlg = new OpenFileDialog
+            {
+                Title = "选择联动图片",
+                Filter = "图片|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.webp;*.tif;*.tiff|所有文件|*.*"
+            };
+            if (dlg.ShowDialog() == true) tbLinkImage.Text = dlg.FileName;
+        }
+
+        private void btnClearLinkImage_Click(object sender, RoutedEventArgs e) => tbLinkImage.Text = "";
 
         private void btnPickColor_Click(object sender, RoutedEventArgs e)
         {
@@ -136,7 +155,9 @@ namespace StarStage.Views
                 Stretch = new[] { "Uniform", "UniformToFill", "Fill" }[Math.Max(0, Math.Min(2, cbStretch.SelectedIndex))],
                 ScreenVolume = (int)sldScreenVol.Value,
                 ActionTarget = tbTarget.Text.Trim(),
-                ActionParam = tbParam.Text.Trim()
+                ActionParam = tbParam.Text.Trim(),
+                LinkImagePath = tbLinkImage.Text.Trim(),
+                LinkPptPage = Math.Max(0, Math.Min(500, int.TryParse(tbLinkPptPage.Text, out int lp) ? lp : 0))
             };
         }
 
