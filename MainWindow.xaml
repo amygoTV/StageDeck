@@ -62,10 +62,11 @@
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
-                <!-- 监视器带 -->
+                <!-- 监视器带：PROGRAM 输出 ｜ 声音电平指示 ｜ PREVIEW 预览 -->
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="1.4*"/>
+                        <ColumnDefinition Width="44"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
@@ -105,8 +106,12 @@
                         </Grid>
                     </Border>
 
+                    <!-- 声音电平指示（v2.4.0）：PROGRAM 与 PREVIEW 之间，实时显示系统输出电平 -->
+                    <views:LevelMeter x:Name="audioMeter" Grid.Column="1" Margin="6,0" VerticalAlignment="Stretch"
+                                      ToolTip="实时输出电平（dBFS）"/>
+
                     <!-- PREVIEW 预览监视器 -->
-                    <Border x:Name="previewDropZone" Grid.Column="1" Margin="8,0,0,0" AllowDrop="True"
+                    <Border x:Name="previewDropZone" Grid.Column="2" AllowDrop="True"
                             DragEnter="Monitor_DragEnter" DragOver="Monitor_DragOver" DragLeave="Monitor_DragLeave" Drop="Monitor_Drop"
                             Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="8"
                             ToolTip="拖入音视频/图片/PPT 文件：导入素材并载入 PREVIEW 预览">
