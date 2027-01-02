@@ -169,7 +169,7 @@
                     <TextBlock Text="软件渲染兼容模式（远程桌面/无独显白屏时开启；重启生效，开启后 H.264 建议转 WMV）"
                                TextWrapping="Wrap"/>
                 </CheckBox>
-                <TextBlock Text="星幕控屏 StageDeck v2.4.0 · 声音电平指示 + 常用音效页 + 抽奖投屏 + 暖场/演出双模式 + 待机图 + 独立音控台 + PPT页记忆"
+                <TextBlock Text="星幕控屏 StageDeck v2.4.1 · 声音电平指示 + 常用音效页 + 抽奖投屏 + 暖场/演出双模式 + 待机图 + 独立音控台 + PPT页记忆"
                            Foreground="{DynamicResource TextMuted}" FontSize="10" Margin="0,16,0,0"/>
                 <Button Content="恢复默认工程（会清空自定义按钮）" Style="{DynamicResource ToolButton}" HorizontalAlignment="Left"
                         Margin="0,10,0,0" Click="btnReset_Click"/>
