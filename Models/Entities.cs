@@ -114,6 +114,12 @@ namespace StarStage.Models
         public string ActionTarget { get; set; } = "";
         public string ActionParam { get; set; } = "";
 
+        // —— 演出联动（音频素材触发时同步执行）——
+        /// <summary>联动图片：音频触发时该图片自动上屏（空 = 不联动）</summary>
+        public string LinkImagePath { get; set; } = "";
+        /// <summary>联动 PPT 页码：音频触发时放映中的 PPT 自动跳到第 N 页（0 = 不联动）</summary>
+        public int LinkPptPage { get; set; } = 0;
+
         private bool _isPlaying;
         [System.Text.Json.Serialization.JsonIgnore]
         public bool IsPlaying
@@ -147,7 +153,9 @@ namespace StarStage.Models
                 Volume = Volume, FadeInMs = FadeInMs, FadeOutMs = FadeOutMs,
                 StartOffsetMs = StartOffsetMs, Loop = Loop, Locked = Locked,
                 Highlight = Highlight, ColorHex = ColorHex, Note = Note, DurationSec = DurationSec,
-                Action = Action, ActionTarget = ActionTarget, ActionParam = ActionParam
+                Action = Action, ActionTarget = ActionTarget, ActionParam = ActionParam,
+                Stretch = Stretch, ScreenVolume = ScreenVolume,
+                LinkImagePath = LinkImagePath, LinkPptPage = LinkPptPage
             };
         }
 
