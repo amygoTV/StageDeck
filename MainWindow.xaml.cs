@@ -75,6 +75,8 @@ namespace StarStage
                 AudioEngine.Instance.ChannelsChanged += () => RefreshChannelList();
                 AudioEngine.Instance.AutoNextRequested += OnAutoNext;
                 AudioEngine.Instance.StatusMessage += UpdateStatus;
+                AudioEngine.Instance.CueFinishedNaturally += OnLinkageAudioEnded;
+                AudioEngine.Instance.CueStoppedManually += OnLinkageAudioEnded;
                 VideoBus.Instance.PreviewChanged += cue => lblPreview.Text = cue?.Title ?? "未选源";
                 VideoBus.Instance.ProgramChanged += cue => lblProgram.Text = cue == null ? "待机（黑场）" : cue.Title;
                 VideoBus.Instance.StatusMessage += UpdateStatus;
@@ -801,30 +803,48 @@ namespace StarStage
 
         /// <summary>
         /// 音频演出联动（右键 → 编辑 →「演出联动」配置，随工程保存）：
-        /// · 联动图片：音频触发的同时把关联图片自动上大屏（音乐 + 画面的组合播出）；
-        /// · 联动 PPT 页：放映中的 PPT 自动跳到第 N 页（配合 PPT 窗口投屏即成「第 N 页讲解 + 配音」）。
+        /// · 联动图片：音频触发的同时把关联图片自动上大屏，音乐播出期间大屏定格这张图；
+        /// · 联动 PPT 页：放映中的 PPT 自动跳到第 N 页（PPT 需已在放映，画面经投屏或 PPT 全屏到大屏）。
+        /// 音乐自然播完 / 被手动停止后统一切回主 KV（暖场模式则回暖场列表继续循环）。
         /// 普通模式与演出模式统一生效。
         /// </summary>
         private void RunAudioLinkage(CueItem cue)
         {
             if (cue == null) return;
-            if (!string.IsNullOrWhiteSpace(cue.LinkImagePath) && File.Exists(cue.LinkImagePath))
+            bool hasImage = !string.IsNullOrWhiteSpace(cue.LinkImagePath) && File.Exists(cue.LinkImagePath);
+            if (hasImage)
             {
-                VideoBus.Instance.QuickPlay(new CueItem
+                var img = new CueItem
                 {
                     Title = cue.Title + " · 联动图",
                     Type = CueType.Image,
                     FilePath = cue.LinkImagePath,
                     Loop = false,
                     Volume = 100
-                });
-                UpdateStatus("音频联动图已上屏：" + Path.GetFileName(cue.LinkImagePath));
+                };
+                // 先登记联动再上屏：联动图在音乐播出期间定格，结束事件不切画面，曲终统一切回主 KV
+                VideoBus.Instance.BeginAudioLinkage(img, cue);
+                VideoBus.Instance.QuickPlay(img);
+                UpdateStatus("音频联动图已上屏（音乐结束自动回主素材）：" + Path.GetFileName(cue.LinkImagePath));
             }
             if (cue.LinkPptPage > 0)
             {
+                if (!hasImage) VideoBus.Instance.BeginAudioLinkage(null, cue); // 仅 PPT 联动：曲终同样统一切画面
                 var msg = ExternalLinkService.Instance.PptControl(cue.LinkPptPage.ToString());
                 UpdateStatus(msg);
             }
+        }
+
+        /// <summary>音频结束（自然播完 / 手动停止）→ 演出联动收尾：定格画面切回主 KV；未在联动中则无副作用</summary>
+        private void OnLinkageAudioEnded(CueItem cue)
+        {
+            var disp = Application.Current?.Dispatcher;
+            if (disp == null) { VideoBus.Instance.FinishAudioLinkage(); return; }
+            // 延迟到调度器空闲：让引擎移除通道、暖场续播提示等先落定，再收尾联动
+            disp.BeginInvoke(new Action(() =>
+            {
+                try { VideoBus.Instance.FinishAudioLinkage(); } catch { }
+            }), System.Windows.Threading.DispatcherPriority.Background);
         }
 
         private void OnAutoNext(CueItem finished)
