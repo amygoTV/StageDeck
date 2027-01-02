@@ -21,6 +21,7 @@ namespace StarStage.Views
         private bool _lastAudioEnabled;
         private bool _lastDucked;
         private int _lastDuckLevel;
+        private double _appliedVol = -1;   // 当前已应用（或动画目标）的线性音量，用于闪避平滑过渡
 
         public CueItem Current => _current;
         public event Action<string> MediaError;
@@ -214,15 +215,33 @@ namespace StarStage.Views
             CaptureLayer.Source = null;
         }
 
-        public void ApplyAudio(int volume, bool audioEnabled, bool ducked, int duckLevel)
+        public void ApplyAudio(int volume, bool audioEnabled, bool ducked, int duckLevel, int fadeMs = 0)
         {
             double v = Math.Max(0, Math.Min(1, volume / 100.0)) * _screenVol;
             if (ducked) v *= Math.Max(0, Math.Min(1, duckLevel / 100.0));
+            bool animate = fadeMs > 0 && _appliedVol >= 0 && Math.Abs(v - _appliedVol) > 0.0008;
             foreach (var m in new[] { MediaA, MediaB })
             {
-                m.Volume = v;
-                m.IsMuted = !audioEnabled;
+                try
+                {
+                    if (animate)
+                    {
+                        var anim = new DoubleAnimation(_appliedVol, v, TimeSpan.FromMilliseconds(fadeMs))
+                        {
+                            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
+                        };
+                        m.BeginAnimation(MediaElement.VolumeProperty, anim);
+                    }
+                    else
+                    {
+                        m.BeginAnimation(MediaElement.VolumeProperty, null);
+                        m.Volume = v;
+                    }
+                    m.IsMuted = !audioEnabled;
+                }
+                catch { }
             }
+            _appliedVol = v;
         }
 
         /// <summary>素材画面样式变更后不重启直播出：更新正在播出的拉伸模式与画面音量</summary>
