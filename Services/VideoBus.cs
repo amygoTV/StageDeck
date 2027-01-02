@@ -144,17 +144,17 @@ namespace StarStage.Services
             RefreshAudio();
         }
 
-        public void SetDuck(bool on, int duckLevel)
+        public void SetDuck(bool on, int duckLevel, int fadeMs = 0)
         {
             _ducked = on;
             _duckLevel = duckLevel;
-            RefreshAudio();
+            RefreshAudio(fadeMs);
         }
 
-        public void RefreshAudio()
+        public void RefreshAudio(int fadeMs = 0)
         {
-            _monitor?.ApplyAudio(_masterVolume, _audioFollowVideo, _ducked, _duckLevel);
-            _output?.ApplyAudio(_masterVolume, _audioFollowVideo, _ducked, _duckLevel);
+            _monitor?.ApplyAudio(_masterVolume, _audioFollowVideo, _ducked, _duckLevel, fadeMs);
+            _output?.ApplyAudio(_masterVolume, _audioFollowVideo, _ducked, _duckLevel, fadeMs);
         }
 
         public void SetPreview(CueItem cue)
