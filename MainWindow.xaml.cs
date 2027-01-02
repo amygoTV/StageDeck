@@ -111,7 +111,7 @@ namespace StarStage
                 // 声音电平指示（v2.4.0）：PROGRAM / PREVIEW 之间的双声道电平表，约 30 帧/秒刷新
                 AudioLevelService.Instance.Start();
                 UpdateAudioMeter();
-                _levelTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
+                _levelTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(25) };
                 _levelTimer.Tick += (s, ev) => UpdateAudioMeter();
                 _levelTimer.Start();
             }
@@ -1076,7 +1076,7 @@ namespace StarStage
             audioMeter.SetData(ToDb(rmsL), ToDb(rmsR), ToDb(peakL), ToDb(peakR), got, capturing);
 
             string tip = capturing
-                ? "实时输出电平（dBFS）\n绿：正常 · 黄：-18 dB 以上 · 红：-6 dB 接近上限\n白线：峰值保持 · 底部数字：峰值读数\n看电平对比各素材响度，统一声音大小"
+                ? "实时输出电平（dBFS）\n绿：正常 · 黄：-18 dB 以上 · 红：-6 dB 接近上限\n右侧为 dB 刻度 · 底部数字：峰值读数\n看电平对比各素材响度，统一声音大小"
                 : (string.IsNullOrEmpty(svc.LastError) ? "正在连接音频输出设备…" : svc.LastError + "\n请检查系统默认播放设备（设置 → 系统 → 声音）");
             if (tip != _meterTip)
             {
