@@ -31,7 +31,8 @@ namespace StarStage.Services
             public double BaseVolume;   // 0..1 不含总控与闪避
             public double CurrentVolume;
             public double TargetVolume;
-            public double FadeStep;
+            public double FadeRate;     // 每秒音量变化量（淡入 / 闪避 / 调音平滑）
+            public double FadeOutRate;  // 淡出时每秒音量变化量
             public bool FadingOut;
             public bool Stopping;
             public bool Paused;
@@ -41,6 +42,7 @@ namespace StarStage.Services
 
         private readonly List<Channel> _channels = new List<Channel>();
         private readonly DispatcherTimer _tick;
+        private DateTime _lastTick = DateTime.MinValue;
         private bool _duckOn;
         private bool _multiPlay = true;
         private bool _autoNext;
@@ -68,7 +70,7 @@ namespace StarStage.Services
         {
             _tick = new DispatcherTimer(DispatcherPriority.Normal)
             {
-                Interval = TimeSpan.FromMilliseconds(120)
+                Interval = TimeSpan.FromMilliseconds(30)
             };
             _tick.Tick += OnTick;
             _tick.Start();
@@ -187,17 +189,20 @@ namespace StarStage.Services
                                 player.Position = offset;
                         }
                         cue.DurationSec = channel.Duration.TotalSeconds;
+                        channel.TargetVolume = EffectiveVolume(channel);
                         int fadeIn = Math.Max(0, cue.FadeInMs);
                         if (fadeIn > 0)
                         {
+                            // 淡入：起播前先置 0，再按配置毫秒数线性升到目标音量（避免从 MediaPlayer 默认 0.5 突然跳变）
                             channel.CurrentVolume = 0;
-                            channel.FadeStep = channel.TargetVolume / Math.Max(1, fadeIn / 30.0);
+                            channel.FadeRate = channel.TargetVolume / (fadeIn / 1000.0);
                         }
                         else
                         {
                             channel.CurrentVolume = channel.TargetVolume;
-                            player.Volume = channel.CurrentVolume;
+                            channel.FadeRate = 0;
                         }
+                        player.Volume = channel.CurrentVolume;
                         player.Play();
                         cue.IsPlaying = true;
                         cue.Progress = 0;
@@ -238,8 +243,8 @@ namespace StarStage.Services
         {
             foreach (var ch in new List<Channel>(_channels))
             {
-                if (fade && ch.Cue.FadeOutMs > 0)
-                    FadeOutAndRemove(ch, ch.Cue.FadeOutMs);
+                if (fade)
+                    FadeOutAndRemove(ch, Math.Max(120, ch.Cue.FadeOutMs));
                 else
                     Remove(ch);
             }
@@ -282,24 +287,28 @@ namespace StarStage.Services
         private double EffectiveVolume(Channel ch)
         {
             double group = ch.IsMusic ? _musicVolume : _sfxVolume;
-            double duck = _duckOn ? _duckLevel / 100.0 : 1.0;
+            // 闪避只压低背景音乐（视频侧由 VideoBus 同步压低）；解说 / 音效本身不压低，否则越闪越小
+            double duck = _duckOn && ch.IsMusic ? _duckLevel / 100.0 : 1.0;
             return Math.Max(0, Math.Min(1, ch.BaseVolume * (_masterVolume / 100.0) * (group / 100.0) * duck));
         }
 
         private void RecalcAllTargets(bool smooth)
         {
+            double fadeSec = Math.Max(0.03, _duckFadeMs / 1000.0);
             foreach (var ch in _channels)
             {
                 if (ch.FadingOut) continue;
                 ch.TargetVolume = EffectiveVolume(ch);
-                if (!smooth)
+                double diff = Math.Abs(ch.TargetVolume - ch.CurrentVolume);
+                if (!smooth || diff < 0.0005)
                 {
                     ch.CurrentVolume = ch.TargetVolume;
+                    ch.FadeRate = 0;
                     try { ch.Player.Volume = ch.CurrentVolume; } catch { }
                 }
                 else
                 {
-                    ch.FadeStep = Math.Abs(ch.TargetVolume - ch.CurrentVolume) / Math.Max(1, _duckFadeMs / 30.0);
+                    ch.FadeRate = diff / fadeSec;   // 按配置的闪避/平滑毫秒数线性过渡
                 }
             }
         }
@@ -309,7 +318,7 @@ namespace StarStage.Services
             if (ch == null || ch.FadingOut) return;
             ch.FadingOut = true;
             ch.Stopping = true;
-            ch.FadeStep = Math.Max(0.002, ch.CurrentVolume / Math.Max(1, fadeMs / 30.0));
+            ch.FadeOutRate = Math.Max(0.003, ch.CurrentVolume / Math.Max(0.03, fadeMs / 1000.0));
             ch.Cue.IsPlaying = false;
             CuePlayStateChanged?.Invoke(ch.Cue, false);
         }
@@ -327,15 +336,20 @@ namespace StarStage.Services
 
         private void OnTick(object sender, EventArgs e)
         {
+            var now = DateTime.UtcNow;
+            double dt = _lastTick == DateTime.MinValue
+                ? 0.03
+                : Math.Max(0.005, Math.Min(0.2, (now - _lastTick).TotalSeconds));
+            _lastTick = now;
             if (_channels.Count == 0) return;
             bool changed = false;
             foreach (var ch in new List<Channel>(_channels))
             {
                 if (ch.FadingOut)
                 {
-                    ch.CurrentVolume = Math.Max(0, ch.CurrentVolume - ch.FadeStep);
+                    ch.CurrentVolume = Math.Max(0, ch.CurrentVolume - ch.FadeOutRate * dt);
                     try { ch.Player.Volume = ch.CurrentVolume; } catch { }
-                    if (ch.CurrentVolume <= 0.001 || ch.Stopping && ch.FadeStep <= 0)
+                    if (ch.CurrentVolume <= 0.0008)
                     {
                         Remove(ch);
                         changed = true;
@@ -343,15 +357,15 @@ namespace StarStage.Services
                     continue;
                 }
 
-                // 淡入 / 闪避平滑
-                if (Math.Abs(ch.CurrentVolume - ch.TargetVolume) > 0.002)
+                // 淡入 / 闪避 / 调音平滑：按真实经过时间推进，速度与配置毫秒数一致
+                if (ch.FadeRate > 0 && Math.Abs(ch.CurrentVolume - ch.TargetVolume) > 0.0005)
                 {
-                    double step = ch.FadeStep > 0 ? ch.FadeStep : Math.Abs(ch.TargetVolume - ch.CurrentVolume) / 8.0;
                     if (ch.CurrentVolume < ch.TargetVolume)
-                        ch.CurrentVolume = Math.Min(ch.TargetVolume, ch.CurrentVolume + step);
+                        ch.CurrentVolume = Math.Min(ch.TargetVolume, ch.CurrentVolume + ch.FadeRate * dt);
                     else
-                        ch.CurrentVolume = Math.Max(ch.TargetVolume, ch.CurrentVolume - step);
+                        ch.CurrentVolume = Math.Max(ch.TargetVolume, ch.CurrentVolume - ch.FadeRate * dt);
                     try { ch.Player.Volume = ch.CurrentVolume; } catch { }
+                    if (Math.Abs(ch.CurrentVolume - ch.TargetVolume) <= 0.0005) ch.FadeRate = 0;
                 }
 
                 if (ch.Paused) continue;
