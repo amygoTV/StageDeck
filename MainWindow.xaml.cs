@@ -31,6 +31,8 @@ namespace StarStage
         private bool _stopArmed;
         private bool _scrubbing;
         private DispatcherTimer _mediaBarTimer;
+        private DispatcherTimer _levelTimer;
+        private string _meterTip;
         private readonly DispatcherTimer _saveDebounce;
 
         private SceneProfile CurrentScene => D.Scenes.FirstOrDefault(s => s.Id == D.ActiveSceneId) ?? D.Scenes.FirstOrDefault();
@@ -105,6 +107,13 @@ namespace StarStage
                 _mediaBarTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
                 _mediaBarTimer.Tick += (s, ev) => UpdateMediaBar();
                 _mediaBarTimer.Start();
+
+                // 声音电平指示（v2.4.0）：PROGRAM / PREVIEW 之间的双声道电平表，约 30 帧/秒刷新
+                AudioLevelService.Instance.Start();
+                UpdateAudioMeter();
+                _levelTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
+                _levelTimer.Tick += (s, ev) => UpdateAudioMeter();
+                _levelTimer.Start();
             }
             finally { _loading = false; }
 
@@ -120,6 +129,8 @@ namespace StarStage
 
         private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
         {
+            _levelTimer?.Stop();
+            AudioLevelService.Instance.Stop();
             StageModeService.Instance.SetMode(StageMode.Normal);
             RemoteControlService.Instance.Stop();
             AudioEngine.Instance.StopAll(false);
@@ -1053,6 +1064,32 @@ namespace StarStage
 
         // ===== 监视器播放控制条（借鉴倍好用） =====
         private static string Fmt(TimeSpan t) => $"{(int)t.TotalMinutes:D2}:{t.Seconds:D2}";
+
+        /// <summary>v2.4.0 刷新 PROGRAM / PREVIEW 之间的声音电平指示：实时采集系统输出电平（音乐 / 音效 / 视频声音）</summary>
+        private void UpdateAudioMeter()
+        {
+            if (audioMeter == null) return;
+            var svc = AudioLevelService.Instance;
+            svc.EnsureAlive();
+            bool capturing = svc.IsCapturing;
+            bool got = svc.Consume(out float peakL, out float peakR, out float rmsL, out float rmsR);
+            audioMeter.SetData(ToDb(rmsL), ToDb(rmsR), ToDb(peakL), ToDb(peakR), got, capturing);
+
+            string tip = capturing
+                ? "实时输出电平（dBFS）\n绿：正常 · 黄：-18 dB 以上 · 红：-6 dB 接近上限\n白线：峰值保持 · 底部数字：峰值读数\n看电平对比各素材响度，统一声音大小"
+                : (string.IsNullOrEmpty(svc.LastError) ? "正在连接音频输出设备…" : svc.LastError + "\n请检查系统默认播放设备（设置 → 系统 → 声音）");
+            if (tip != _meterTip)
+            {
+                _meterTip = tip;
+                audioMeter.ToolTip = tip;
+            }
+        }
+
+        private static float ToDb(float linear)
+        {
+            if (linear <= 0.00001f) return -100f;
+            return (float)(20.0 * Math.Log10(linear));
+        }
 
         private void UpdateMediaBar()
         {
