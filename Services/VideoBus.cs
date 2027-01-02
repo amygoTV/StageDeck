@@ -23,7 +23,8 @@ namespace StarStage.Services
         private VideoSurface _previewSurface;
         private OutputWindow _outputWindow;
         private bool _monitorEndSub, _outputEndSub;
-        private bool _endHandled;
+        private int _showSerial;        // 每次节目上屏（ShowToSurfaces）递增，用于同一节目结束事件去重
+        private int _lastEndedSerial = -1;
 
         private TransitionType _transition = TransitionType.Fade;
         private int _transitionMs = 450;
@@ -238,23 +239,31 @@ namespace StarStage.Services
             ShowToSurfaces(ProgramCue, false);
         }
 
-        /// <summary>节目画面（监视器/输出窗）任一播放到结尾时触发；监视器与输出窗同播一路，只处理一次</summary>
+        /// <summary>
+        /// 节目画面（监视器/输出窗）任一自然播放到结尾时触发；监视器与输出窗同播一路，按展示序号去重只处理一次。
+        /// 分派规则：暖场模式只做素材列表循环（永不跳主 KV）；演出模式播完自动回主 KV；普通模式按设置「主素材自动接续」。
+        /// </summary>
         private void OnSurfaceEnded()
         {
-            if (_endHandled) return; // 双画面同时到结尾，去重
-            // 暖场模式优先：暖场素材自然播完 → 前进到下一个（循环）
-            if (StageModeService.Instance.OnProgramEnded(ProgramCue)) { _endHandled = true; return; }
-            var d = WorkspaceStore.Instance.Data;
-            // 演出模式：素材播放完成自动跳转主 KV，按快捷键/点素材再播放下一个
+            if (_lastEndedSerial == _showSerial) return; // 同一节目双画面同时到结尾，只处理一次
+            _lastEndedSerial = _showSerial;
+
+            // 暖场模式：列表循环，由 StageModeService 切到下一个暖场素材（或手动素材播完后回到暖场列表）
+            if (StageModeService.Instance.Mode == StageMode.Warmup)
+            {
+                StageModeService.Instance.OnProgramEnded(ProgramCue);
+                return;
+            }
+            // 演出模式：每个素材播放完成自动跳转主 KV，按快捷键/点素材再播放下一个
             if (StageModeService.Instance.Mode == StageMode.Show)
             {
-                _endHandled = true;
                 GoMaster(true);
                 return;
             }
+            // 普通模式：按设置项「节目视频播放完成后自动切换到主素材」
+            var d = WorkspaceStore.Instance.Data;
             if (!d.MasterAutoSwitch) return;
             if (string.IsNullOrWhiteSpace(d.MasterVideoPath) || !File.Exists(d.MasterVideoPath)) return;
-            _endHandled = true;
             GoMaster(true);
         }
 
@@ -294,7 +303,7 @@ namespace StarStage.Services
 
         private void ShowToSurfaces(CueItem cue, bool animate)
         {
-            _endHandled = false;
+            _showSerial++; // 新的节目上屏：结束事件去重以本次展示号为基准
             if (cue != null) cue.HasPlayed = true;
             _monitor?.Show(cue, _transition, _transitionMs, animate, _masterVolume, _audioFollowVideo, _ducked, _duckLevel);
             _output?.Show(cue, _transition, _transitionMs, animate, _masterVolume, _audioFollowVideo, _ducked, _duckLevel);
