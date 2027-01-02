@@ -65,6 +65,7 @@ namespace StarStage.Services
         public void SetMode(StageMode mode)
         {
             if (mode == Mode) return;
+            VideoBus.Instance.ClearAudioLinkage(); // 模式切换丢弃未收尾的联动登记
             switch (mode)
             {
                 case StageMode.Warmup:
@@ -99,6 +100,7 @@ namespace StarStage.Services
         public void StopWarmup(string reason)
         {
             if (Mode != StageMode.Warmup) return;
+            VideoBus.Instance.ClearAudioLinkage();
             StopImageTimer();
             Mode = StageMode.Normal;
             _currentCue = null;
@@ -162,10 +164,21 @@ namespace StarStage.Services
         {
             if (Mode != StageMode.Warmup || _entries.Count == 0) return false;
             if (endedCue != null && ReferenceEquals(_currentCue, endedCue))
+            {
+                if (endedCue.Type == CueType.Image) return false; // 图片由驻留计时器驱动前进，不参与播完分派
                 Advance();
-            else
-                PlayCurrent(null);
+            }
+            else if (endedCue != null && endedCue.Type == CueType.Video)
+                PlayCurrent(null); // 暖场中手动插播的视频播完 → 回列表继续循环
             return true;
+        }
+
+        /// <summary>暖场中手动触发的音频（演出联动 / 手动插播音乐）结束后回到暖场列表继续</summary>
+        public void ContinueAfterManualAudio()
+        {
+            if (Mode != StageMode.Warmup || _entries.Count == 0) return;
+            if (_currentAudio != null && AudioEngine.Instance.IsPlaying(_currentAudio)) return; // 暖场自己的音乐还在播
+            PlayCurrent(null);
         }
 
         /// <summary>暖场音乐自然播完 → 列表下一个（末尾回第一个）</summary>
@@ -194,6 +207,7 @@ namespace StarStage.Services
 
         private void Advance()
         {
+            if (VideoBus.Instance.IsLinkageHolding) return; // 演出联动音乐播出中：暖场列表暂停推进，曲终后由 ContinueAfterManualAudio 续播
             _index++;
             if (_index >= _entries.Count) _index = 0; // 循环
             PlayCurrent(null);
