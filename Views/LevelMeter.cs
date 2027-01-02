@@ -138,20 +138,20 @@ namespace StarStage.Views
             dc.DrawRoundedRectangle(ThemeService.Instance.GetBrush("BgPanel"),
                 new Pen(borderBrush, clipping ? 1.4 : 1.0), cardRect, 7, 7);
 
-            double padX = 4.0;
-            double top = 13.0;                   // 顶部通道标签区
-            double bottom = h - 16.0;            // 底部读数区之上
+            double padX = 5.0;
+            double top = 16.0;                   // 顶部通道标签区
+            double bottom = h - 19.0;            // 底部读数区之上
             if (bottom - top < 30) return;
 
-            double gap = 3.0;
+            double gap = 4.0;
             double barW = (w - padX * 2 - gap) / 2.0;
             if (barW < 3) return;
             double xL = padX;
             double xR = padX + barW + gap;
 
             // 顶部通道标签 L / R
-            DrawCenteredText(dc, "L", xL, barW, 2.0, 7.8, ThemeService.Instance.GetBrush("TextMuted"));
-            DrawCenteredText(dc, "R", xR, barW, 2.0, 7.8, ThemeService.Instance.GetBrush("TextMuted"));
+            DrawCenteredText(dc, "L", xL, barW, 2.0, 9.2, ThemeService.Instance.GetBrush("TextMuted"));
+            DrawCenteredText(dc, "R", xR, barW, 2.0, 9.2, ThemeService.Instance.GetBrush("TextMuted"));
 
             // ===== 双声道槽体 =====
             DrawSlot(dc, xL, top, barW, bottom - top);
@@ -182,11 +182,11 @@ namespace StarStage.Views
                     : shown >= RedDb ? RedBrush
                     : shown >= YellowDb ? YellowBrush
                     : ThemeService.Instance.GetBrush("TextSecondary");
-                DrawCenteredText(dc, text, 0, w, h - 14.0, 8.4, readBrush);
+                DrawCenteredText(dc, text, 0, w, h - 16.5, 10.2, readBrush);
             }
             else
             {
-                DrawCenteredText(dc, "--", 0, w, h - 14.0, 8.4, ThemeService.Instance.GetBrush("TextMuted"));
+                DrawCenteredText(dc, "--", 0, w, h - 16.5, 10.2, ThemeService.Instance.GetBrush("TextMuted"));
             }
         }
 
