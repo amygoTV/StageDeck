@@ -7,7 +7,7 @@ using StarStage.Services;
 namespace StarStage.Views
 {
     /// <summary>
-    /// v2.4.0 双声道声音电平指示（-60 dB ～ 0 dBFS，绿/黄/红分段 + 峰值保持线 + 削波提示 + 实时峰值读数）。
+    /// 双声道声音电平指示（-60 dB ～ 0 dBFS，绿/黄/红分段 + 静态彩色分区 + 密集刻度与侧标 + 削波提示 + 实时峰值读数）。
     /// 位于 PROGRAM 与 PREVIEW 监视器之间，显示系统当前正在输出的声音电平（音乐/音效/视频声音），
     /// 用于对比不同素材的响度，方便统一声音大小。
     /// </summary>
@@ -18,17 +18,16 @@ namespace StarStage.Views
         private const float YellowDb = -18f;
         private const float RedDb = -6f;
 
-        // 平滑 / 保持参数
-        private const float AttackFactor = 0.65f;          // 上升平滑系数（每帧趋近目标）
-        private const double ReleaseDbPerSec = 26.0;       // 回落速度 dB/s
-        private const double PeakHoldSeconds = 1.1;        // 峰值线保持时间
-        private const double PeakFallDbPerSec = 16.0;      // 保持后峰值线下落速度 dB/s
+        // 平滑 / 保持参数（v2.4.2：提升响应灵敏度）
+        private const float AttackFactor = 0.86f;          // 上升平滑系数（每帧趋近目标）
+        private const double ReleaseDbPerSec = 42.0;       // 回落速度 dB/s
+        private const double PeakHoldSeconds = 0.8;        // 峰值线保持时间
+        private const double PeakFallDbPerSec = 24.0;      // 保持后峰值线下落速度 dB/s
         private const double ClipHoldSeconds = 1.3;        // 削波提示保持时间
 
         private static readonly Brush GreenBrush = Frozen(0x3D, 0xDC, 0x84);
         private static readonly Brush YellowBrush = Frozen(0xFF, 0xC8, 0x3D);
         private static readonly Brush RedBrush = Frozen(0xFF, 0x45, 0x4F);
-        private static readonly Brush PeakBrush = Frozen(0xFF, 0xF2, 0xDD);
         private static readonly Brush SlotBrush = Frozen(0x0D, 0x06, 0x09);
         // 静态彩色区段底纹（无信号时也显示绿/黄/红分区，亮条叠在其上）
         private static readonly Brush DimGreenBrush = Frozen(0x3D, 0xDC, 0x84, 92);
@@ -37,7 +36,7 @@ namespace StarStage.Views
 
         // 显示状态（dBFS）
         private float _dispL = MinDb, _dispR = MinDb;        // 柱体显示电平（RMS）
-        private float _holdL = MinDb, _holdR = MinDb;        // 峰值保持（用于读数与峰线）
+        private float _holdL = MinDb, _holdR = MinDb;        // 峰值保持（用于底部峰值读数）
         private DateTime _holdAtL, _holdAtR;
         private DateTime _clipUntil = DateTime.MinValue;
         private DateTime _lastFrame = DateTime.MinValue;
@@ -130,7 +129,7 @@ namespace StarStage.Views
         protected override void OnRender(DrawingContext dc)
         {
             double w = ActualWidth, h = ActualHeight;
-            if (w < 10 || h < 60) return;
+            if (w < 60 || h < 60) return;
 
             bool available = _available;
             DateTime now = DateTime.UtcNow;
@@ -142,16 +141,18 @@ namespace StarStage.Views
             dc.DrawRoundedRectangle(ThemeService.Instance.GetBrush("BgPanel"),
                 new Pen(borderBrush, clipping ? 1.4 : 1.0), cardRect, 7, 7);
 
-            double padX = 5.0;
-            double top = 16.0;                   // 顶部通道标签区
+            double padL = 5.0;
+            double labelW = 22.0;                // 右侧 dB 刻度数字栏
+            double top = 20.0;                   // 顶部通道标签区
             double bottom = h - 19.0;            // 底部读数区之上
             if (bottom - top < 30) return;
 
             double gap = 4.0;
-            double barW = (w - padX * 2 - gap) / 2.0;
+            double barsRight = w - padL - labelW - 2.0;
+            double barW = (barsRight - padL - gap) / 2.0;
             if (barW < 3) return;
-            double xL = padX;
-            double xR = padX + barW + gap;
+            double xL = padL;
+            double xR = padL + barW + gap;
 
             // 顶部通道标签 L / R
             DrawCenteredText(dc, "L", xL, barW, 2.0, 9.2, ThemeService.Instance.GetBrush("TextMuted"));
@@ -166,14 +167,13 @@ namespace StarStage.Views
             {
                 DrawBar(dc, xL, barW, top, bottom, _dispL);
                 DrawBar(dc, xR, barW, top, bottom, _dispR);
-                DrawPeakLine(dc, xL, barW, top, bottom, _holdL);
-                DrawPeakLine(dc, xR, barW, top, bottom, _holdR);
             }
 
-            // ===== dB 刻度线（每 6 dB 一条，-18 / -6 分界稍亮） =====
-            DrawScale(dc, padX, w - padX, top, bottom);
+            // ===== dB 刻度线（每 3 dB 一条，6 dB 加亮）+ 右侧刻度数字 =====
+            DrawScale(dc, padL, barsRight, top, bottom);
+            DrawLabels(dc, barsRight + 4.0, w - padL, top, bottom);
 
-            // ===== 底部峰值读数 =====
+            // ===== 底部峰值读数（居中于柱体区） =====
             if (available)
             {
                 float peak = Math.Max(_holdL, _holdR);
@@ -186,11 +186,11 @@ namespace StarStage.Views
                     : shown >= RedDb ? RedBrush
                     : shown >= YellowDb ? YellowBrush
                     : ThemeService.Instance.GetBrush("TextSecondary");
-                DrawCenteredText(dc, text, 0, w, h - 16.5, 10.2, readBrush);
+                DrawCenteredText(dc, text, padL, barsRight - padL, h - 16.5, 10.2, readBrush);
             }
             else
             {
-                DrawCenteredText(dc, "--", 0, w, h - 16.5, 10.2, ThemeService.Instance.GetBrush("TextMuted"));
+                DrawCenteredText(dc, "--", padL, barsRight - padL, h - 16.5, 10.2, ThemeService.Instance.GetBrush("TextMuted"));
             }
         }
 
@@ -239,25 +239,40 @@ namespace StarStage.Views
             }
         }
 
-        private static void DrawPeakLine(DrawingContext dc, double x, double w, double top, double bottom, float peakDb)
-        {
-            if (peakDb <= MinDb + 0.05f) return;
-            double y = bottom - Frac(peakDb) * (bottom - top);
-            double lineH = 2.0;
-            double ry = Math.Max(top - 1, Math.Min(bottom - lineH, y - lineH / 2));
-            dc.DrawRectangle(PeakBrush, null, new Rect(x, ry, w, lineH));
-        }
 
         private static void DrawScale(DrawingContext dc, double x0, double x1, double top, double bottom)
         {
             double total = bottom - top;
-            var minorPen = new Pen(new SolidColorBrush(Color.FromArgb(42, 255, 255, 255)), 0.6);
-            var majorPen = new Pen(new SolidColorBrush(Color.FromArgb(86, 255, 255, 255)), 0.8);
-            for (int db = -54; db <= -6; db += 6)
+            var minorPen = new Pen(new SolidColorBrush(Color.FromArgb(38, 255, 255, 255)), 0.5);
+            var majorPen = new Pen(new SolidColorBrush(Color.FromArgb(84, 255, 255, 255)), 0.8);
+            for (int db = -57; db <= -3; db += 3)
             {
                 double y = bottom - Frac(db) * total;
-                bool major = db == -18 || db == -6 || db == -12 || db == -24;
+                bool major = db % 6 == 0;              // 6 dB 加亮：-54 / -48 / … / -6
                 dc.DrawLine(major ? majorPen : minorPen, new Point(x0, y), new Point(x1, y));
+            }
+        }
+
+        /// <summary>右侧刻度数字：0 / -6 / -12 … -54，垂直对齐各自刻度线（0 与 -6 红、-18 黄，其余灰）</summary>
+        private void DrawLabels(DrawingContext dc, double x0, double x1, double top, double bottom)
+        {
+            double total = bottom - top;
+            var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+            var typeface = new Typeface(new FontFamily("Segoe UI, Microsoft YaHei UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
+            Brush muted = ThemeService.Instance.GetBrush("TextMuted");
+            double fs = 7.6;
+            for (int db = 0; db >= -54; db -= 6)
+            {
+                double y = bottom - Frac(db) * total;
+                string text = db == 0 ? "0" : db.ToString();
+                Brush brush = db >= -6 ? RedBrush : db == -18 ? YellowBrush : muted;
+                var ft = new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+                    typeface, fs, brush, dpi);
+                double tx = x0 + Math.Max(0, (x1 - x0 - ft.Width) / 2.0);
+                double ty = y - ft.Height / 2.0;
+                if (ty < 1) ty = 1;
+                if (ty + ft.Height > bottom + 8) ty = bottom + 8 - ft.Height;
+                dc.DrawText(ft, new Point(tx, ty));
             }
         }
 
