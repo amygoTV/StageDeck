@@ -156,6 +156,16 @@ namespace StarStage.Services
             return false;
         }
 
+        /// <summary>音频是否在正常播出（排除淡出停止 / 手动停止中的通道，触发替换的收尾判断用）</summary>
+        public bool IsActivelyPlaying(CueItem cue)
+        {
+            if (cue == null) return false;
+            foreach (var ch in _channels)
+                if ((ReferenceEquals(ch.Cue, cue) || ch.Cue?.Id == cue.Id) && !ch.Stopping && !ch.FadingOut)
+                    return true;
+            return false;
+        }
+
         /// <summary>点击 / 热键触发音频或音效按钮；返回是否成功触发</summary>
         public bool Trigger(CueItem cue)
         {
