@@ -1039,7 +1039,7 @@ namespace StarStage
         private void SetDuck(bool on)
         {
             AudioEngine.Instance.SetDuck(on);
-            VideoBus.Instance.SetDuck(on, D.DuckLevel);
+            VideoBus.Instance.SetDuck(on, D.DuckLevel, D.DuckFadeMs);
         }
 
         private void tglDuck_Click(object sender, RoutedEventArgs e) => SetDuck(tglDuck.IsChecked == true);
@@ -1557,6 +1557,9 @@ namespace StarStage
             lblDuckLevel.Text = D.DuckLevel + "%";
             lblDuckFade.Text = D.DuckFadeMs + "ms";
             SyncSettings();
+            // 正在闪避 / 有背景画面时，让视频声音也按新电平与新的淡化时长立即生效
+            if (AudioEngine.Instance.IsDucking)
+                VideoBus.Instance.SetDuck(true, D.DuckLevel, D.DuckFadeMs);
         }
 
         private void RefreshChannelList()
