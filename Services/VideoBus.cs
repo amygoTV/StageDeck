@@ -26,6 +26,11 @@ namespace StarStage.Services
         private int _showSerial;        // 每次节目上屏（ShowToSurfaces）递增，用于同一节目结束事件去重
         private int _lastEndedSerial = -1;
 
+        // ===== 音频演出联动：音乐播出期间大屏定格联动画面，曲终统一切回主 KV =====
+        private CueItem _linkageImage;  // 联动画面 cue（无联动图片时为 null）
+        private CueItem _linkageAudio;  // 触发联动的音频 cue
+        private CueItem _linkagePrevCue; // 联动开始时的节目画面（曲终画面未被其它素材接管才回收）
+
         private TransitionType _transition = TransitionType.Fade;
         private int _transitionMs = 450;
         private int _masterVolume = 90;
@@ -240,14 +245,61 @@ namespace StarStage.Services
         }
 
         /// <summary>
+        /// 登记音频演出联动（音频触发成功后调用）：联动图片上屏期间大屏定格，
+        /// 音频自然播完 / 手动停止后由 FinishAudioLinkage 统一切回主 KV（暖场则继续列表）。
+        /// 必须在 QuickPlay 联动图之前登记，防止图片结束事件把画面提前切走。
+        /// </summary>
+        public void BeginAudioLinkage(CueItem imageCue, CueItem audioCue)
+        {
+            _linkageImage = imageCue;
+            _linkageAudio = audioCue;
+            _linkagePrevCue = ProgramCue;
+        }
+
+        public bool IsLinkageHolding => _linkageImage != null || _linkageAudio != null;
+
+        /// <summary>丢弃当前联动登记（模式切换 / 黑场 / 待机时不做曲终回收）</summary>
+        public void ClearAudioLinkage()
+        {
+            _linkageImage = null;
+            _linkageAudio = null;
+            _linkagePrevCue = null;
+        }
+
+        /// <summary>曲终收尾：画面仍停留在联动画面 / 联动前画面时切回主 KV；被其它素材接管则不打扰</summary>
+        public void FinishAudioLinkage()
+        {
+            if (_linkageAudio == null && _linkageImage == null) return;
+            // 同一音频被重新触发（旧通道淡出事件晚到）时新通道仍在播，不收尾；
+            // 必须排除「淡出停止中」的通道——淡出事件在淡出开始时就发出，通道要数百毫秒后才移除
+            if (_linkageAudio != null && AudioEngine.Instance.IsActivelyPlaying(_linkageAudio)) return;
+            bool taken = ProgramCue != null && !ReferenceEquals(ProgramCue, _linkageImage) &&
+                         !ReferenceEquals(ProgramCue, _linkagePrevCue);
+            _linkageImage = null;
+            _linkageAudio = null;
+            _linkagePrevCue = null;
+            if (taken) return; // 曲终前用户已手动切了别的素材，不抢屏
+            if (StageModeService.Instance.Mode == StageMode.Warmup)
+            {
+                StageModeService.Instance.ContinueAfterManualAudio(); // 暖场：曲终回列表继续循环
+                return;
+            }
+            if (IsCapturing) StopCapture(); // PPT 投屏画面收尾，避免盖住主 KV
+            GoMaster(true);
+        }
+
+        /// <summary>
         /// 节目画面（监视器/输出窗）任一自然播放到结尾时触发；监视器与输出窗同播一路，按展示序号去重只处理一次。
         /// 分派规则：暖场模式只做素材列表循环（永不跳主 KV）；演出模式播完自动回主 KV；普通模式按设置「主素材自动接续」。
+        /// 音频演出联动期间：联动画面定格，不参与播完分派（曲终由音频结束回调统一切换）。
         /// </summary>
         private void OnSurfaceEnded()
         {
             if (_lastEndedSerial == _showSerial) return; // 同一节目双画面同时到结尾，只处理一次
             _lastEndedSerial = _showSerial;
 
+            // 演出联动定格：联动图还在节目画面上时，它的播完事件不切画面
+            if (_linkageImage != null && ReferenceEquals(ProgramCue, _linkageImage)) return;
             // 暖场模式：列表循环，由 StageModeService 切到下一个暖场素材（或手动素材播完后回到暖场列表）
             if (StageModeService.Instance.Mode == StageMode.Warmup)
             {
