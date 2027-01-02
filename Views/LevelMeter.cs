@@ -142,8 +142,8 @@ namespace StarStage.Views
                 new Pen(borderBrush, clipping ? 1.4 : 1.0), cardRect, 7, 7);
 
             double padL = 5.0;
-            double labelW = 22.0;                // 右侧 dB 刻度数字栏
-            double top = 20.0;                   // 顶部通道标签区
+            double labelW = 26.0;                // 右侧 dB 刻度数字栏
+            double top = 22.0;                   // 顶部通道标签区
             double bottom = h - 19.0;            // 底部读数区之上
             if (bottom - top < 30) return;
 
@@ -154,9 +154,10 @@ namespace StarStage.Views
             double xL = padL;
             double xR = padL + barW + gap;
 
-            // 顶部通道标签 L / R
-            DrawCenteredText(dc, "L", xL, barW, 2.0, 9.2, ThemeService.Instance.GetBrush("TextMuted"));
-            DrawCenteredText(dc, "R", xR, barW, 2.0, 9.2, ThemeService.Instance.GetBrush("TextMuted"));
+            // 顶部通道标签 L / R（加大加粗，跟随主题文字色）
+            Brush chBrush = ThemeService.Instance.GetBrush("TextPrimary");
+            DrawCenteredText(dc, "L", xL, barW, 0.5, 13.0, chBrush, FontWeights.Bold);
+            DrawCenteredText(dc, "R", xR, barW, 0.5, 13.0, chBrush, FontWeights.Bold);
 
             // ===== 双声道槽体 =====
             DrawSlot(dc, xL, top, barW, bottom - top);
@@ -253,19 +254,18 @@ namespace StarStage.Views
             }
         }
 
-        /// <summary>右侧刻度数字：0 / -6 / -12 … -54，垂直对齐各自刻度线（0 与 -6 红、-18 黄，其余灰）</summary>
+        /// <summary>右侧刻度数字：0 / -6 / -12 … -54，垂直对齐各自刻度线；颜色跟随声压表分区（红 0～-6 / 黄 -12～-18 / 绿 -24 以下）</summary>
         private void DrawLabels(DrawingContext dc, double x0, double x1, double top, double bottom)
         {
             double total = bottom - top;
             var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
-            var typeface = new Typeface(new FontFamily("Segoe UI, Microsoft YaHei UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
-            Brush muted = ThemeService.Instance.GetBrush("TextMuted");
-            double fs = 7.6;
+            var typeface = new Typeface(new FontFamily("Segoe UI, Microsoft YaHei UI"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
+            double fs = 9.2;
             for (int db = 0; db >= -54; db -= 6)
             {
                 double y = bottom - Frac(db) * total;
                 string text = db == 0 ? "0" : db.ToString();
-                Brush brush = db >= -6 ? RedBrush : db == -18 ? YellowBrush : muted;
+                Brush brush = db >= -6 ? RedBrush : db >= -18 ? YellowBrush : GreenBrush;
                 var ft = new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
                     typeface, fs, brush, dpi);
                 double tx = x0 + Math.Max(0, (x1 - x0 - ft.Width) / 2.0);
@@ -276,11 +276,11 @@ namespace StarStage.Views
             }
         }
 
-        private void DrawCenteredText(DrawingContext dc, string text, double x, double w, double y, double fontSize, Brush brush)
+        private void DrawCenteredText(DrawingContext dc, string text, double x, double w, double y, double fontSize, Brush brush, FontWeight? weight = null)
         {
             if (string.IsNullOrEmpty(text)) return;
             var ft = new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-                new Typeface(new FontFamily("Segoe UI, Microsoft YaHei UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal),
+                new Typeface(new FontFamily("Segoe UI, Microsoft YaHei UI"), FontStyles.Normal, weight ?? FontWeights.SemiBold, FontStretches.Normal),
                 fontSize, brush, VisualTreeHelper.GetDpi(this).PixelsPerDip);
             double tx = x + Math.Max(0, (w - ft.Width) / 2.0);
             dc.DrawText(ft, new Point(tx, y));
