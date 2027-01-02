@@ -11,9 +11,9 @@
     <RootNamespace>StarStage</RootNamespace>
     <AssemblyName>星幕控屏</AssemblyName>
     <ApplicationTitle>星幕控屏 · StageDeck</ApplicationTitle>
-    <Version>2.3.0</Version>
-    <FileVersion>2.3.0.0</FileVersion>
-    <AssemblyVersion>2.3.0.0</AssemblyVersion>
+    <Version>2.4.0</Version>
+    <FileVersion>2.4.0.0</FileVersion>
+    <AssemblyVersion>2.4.0.0</AssemblyVersion>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ApplicationIcon>Resources\icon.ico</ApplicationIcon>
   </PropertyGroup>
@@ -25,6 +25,10 @@
     <Resource Include="Resources\icon.ico" />
     <Resource Include="Resources\standby\*.png" />
     <Resource Include="Resources\Sfx\*.wav" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
   </ItemGroup>
 
   <Target Name="EnsureRuntimeFolders" AfterTargets="Build">
