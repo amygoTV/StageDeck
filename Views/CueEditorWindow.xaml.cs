@@ -44,6 +44,10 @@ namespace StarStage.Views
                 ? Visibility.Visible : Visibility.Collapsed;
             tbLinkImage.Text = source.LinkImagePath ?? "";
             tbLinkPptPage.Text = source.LinkPptPage.ToString();
+            // 联动三选一：有联动图 → 联动图片；仅页码 → 联动 PPT；都没有 → 不联动
+            if (!string.IsNullOrWhiteSpace(source.LinkImagePath)) rbLinkImage.IsChecked = true;
+            else if (source.LinkPptPage > 0) rbLinkPpt.IsChecked = true;
+            else rbLinkNone.IsChecked = true;
 
             tbTitle.Text = source.Title;
             tbFile.Text = source.FilePath ?? "";
@@ -156,8 +160,10 @@ namespace StarStage.Views
                 ScreenVolume = (int)sldScreenVol.Value,
                 ActionTarget = tbTarget.Text.Trim(),
                 ActionParam = tbParam.Text.Trim(),
-                LinkImagePath = tbLinkImage.Text.Trim(),
-                LinkPptPage = Math.Max(0, Math.Min(500, int.TryParse(tbLinkPptPage.Text, out int lp) ? lp : 0))
+                LinkImagePath = rbLinkImage.IsChecked == true ? tbLinkImage.Text.Trim() : "",
+                LinkPptPage = rbLinkPpt.IsChecked == true
+                    ? Math.Max(0, Math.Min(500, int.TryParse(tbLinkPptPage.Text, out int lp) ? lp : 0))
+                    : 0
             };
         }
 
