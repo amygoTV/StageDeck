@@ -81,21 +81,23 @@
                 </StackPanel>
 
                 <StackPanel x:Name="pnlLinkage">
-                    <TextBlock Text="演出联动（音乐 / 音效触发时同步执行）" Style="{DynamicResource SectionTitle}" Margin="0,10,0,0"/>
-                    <DockPanel>
+                    <TextBlock Text="演出联动（音乐 / 音效播出时的大屏画面）" Style="{DynamicResource SectionTitle}" Margin="0,10,0,0"/>
+                    <RadioButton x:Name="rbLinkNone" GroupName="linkage" Content="不联动" Foreground="{DynamicResource TextPrimary}" FontSize="11.5" Margin="0,3,0,0"/>
+                    <RadioButton x:Name="rbLinkImage" GroupName="linkage" Content="联动图片：音乐播出时，大屏显示这张图" Foreground="{DynamicResource TextPrimary}" FontSize="11.5" Margin="0,8,0,0"/>
+                    <DockPanel Margin="22,5,0,0" IsEnabled="{Binding IsChecked, ElementName=rbLinkImage}">
                         <Button Content="清除" DockPanel.Dock="Right" Style="{DynamicResource ToolButton}" Margin="6,0,0,0" Click="btnClearLinkImage_Click"/>
                         <Button Content="浏览…" DockPanel.Dock="Right" Style="{DynamicResource ToolButton}" Margin="6,0,0,0" Click="btnBrowseLinkImage_Click"/>
-                        <TextBox x:Name="tbLinkImage" Style="{DynamicResource DarkTextBox}" IsReadOnly="True"
-                                 ToolTip="音频触发时该图片自动上大屏（演出组合：音乐 + 画面）"/>
+                        <TextBox x:Name="tbLinkImage" Style="{DynamicResource DarkTextBox}" IsReadOnly="True"/>
                     </DockPanel>
-                    <TextBlock Text="联动图片：音频播出的同时把这张图上大屏" Foreground="{DynamicResource TextMuted}" FontSize="10" Margin="0,4,0,0"/>
-                    <Grid Margin="0,7,0,0">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="100"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                        <TextBlock Text="联动 PPT 页" Foreground="{DynamicResource TextSecondary}" FontSize="12" VerticalAlignment="Center"/>
-                        <TextBox x:Name="tbLinkPptPage" Grid.Column="1" Style="{DynamicResource DarkTextBox}" Text="0"
-                                 ToolTip="音频触发时放映中的 PPT 自动跳到第 N 页；0 = 不联动（需 PPT 已在放映，配合窗口投屏上大屏）"/>
-                    </Grid>
-                    <TextBlock Text="例：颁奖音乐触发 → 大屏上颁奖背景图 + PPT 跳到获奖名单页" Foreground="{DynamicResource TextMuted}" FontSize="10" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                    <RadioButton x:Name="rbLinkPpt" GroupName="linkage" Content="联动 PPT：音乐播出时，放映中的 PPT 自动跳到指定页" Foreground="{DynamicResource TextPrimary}" FontSize="11.5" Margin="0,9,0,0"/>
+                    <StackPanel Orientation="Horizontal" Margin="22,5,0,0" IsEnabled="{Binding IsChecked, ElementName=rbLinkPpt}">
+                        <TextBlock Text="第" Foreground="{DynamicResource TextSecondary}" FontSize="12" VerticalAlignment="Center"/>
+                        <TextBox x:Name="tbLinkPptPage" Style="{DynamicResource DarkTextBox}" Width="56" Margin="6,0"/>
+                        <TextBlock Text="页（PPT 需先点「打开并放映PPT」开始放映）" Foreground="{DynamicResource TextMuted}" FontSize="10" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock Foreground="{DynamicResource TextMuted}" FontSize="10" TextWrapping="Wrap" Margin="0,8,0,0">
+                        <Run Text="音乐播出期间大屏定格联动画面，音乐结束自动回主 KV；例：颁奖音乐 → 大屏颁奖图 + PPT 跳到获奖名单页。"/>
+                    </TextBlock>
                 </StackPanel>
 
                 <TextBlock Text="快捷键与备注" Style="{DynamicResource SectionTitle}" Margin="0,11,0,0"/>
