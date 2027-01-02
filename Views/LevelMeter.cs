@@ -30,6 +30,10 @@ namespace StarStage.Views
         private static readonly Brush RedBrush = Frozen(0xFF, 0x45, 0x4F);
         private static readonly Brush PeakBrush = Frozen(0xFF, 0xF2, 0xDD);
         private static readonly Brush SlotBrush = Frozen(0x0D, 0x06, 0x09);
+        // 静态彩色区段底纹（无信号时也显示绿/黄/红分区，亮条叠在其上）
+        private static readonly Brush DimGreenBrush = Frozen(0x3D, 0xDC, 0x84, 92);
+        private static readonly Brush DimYellowBrush = Frozen(0xFF, 0xC8, 0x3D, 96);
+        private static readonly Brush DimRedBrush = Frozen(0xFF, 0x45, 0x4F, 100);
 
         // 显示状态（dBFS）
         private float _dispL = MinDb, _dispR = MinDb;        // 柱体显示电平（RMS）
@@ -194,6 +198,15 @@ namespace StarStage.Views
         {
             var rect = new Rect(x, top, w, h);
             dc.DrawRoundedRectangle(SlotBrush, new Pen(new SolidColorBrush(Color.FromArgb(40, 255, 255, 255)), 0.5), rect, 2, 2);
+            // 静态彩色分区底纹：无信号/静音回落后也能看清绿 / 黄 / 红量程分区
+            double bottom = top + h;
+            double greenTop = bottom - Frac(YellowDb) * h;    // -18 dB 分界
+            double yellowTop = bottom - Frac(RedDb) * h;      // -6 dB 分界
+            dc.PushClip(new RectangleGeometry(rect, 2, 2));
+            dc.DrawRectangle(DimGreenBrush, null, new Rect(x, greenTop, w, bottom - greenTop));
+            dc.DrawRectangle(DimYellowBrush, null, new Rect(x, yellowTop, w, greenTop - yellowTop));
+            dc.DrawRectangle(DimRedBrush, null, new Rect(x, top, w, yellowTop - top));
+            dc.Pop();
         }
 
         private static void DrawBar(DrawingContext dc, double x, double w, double top, double bottom, float db)
@@ -261,6 +274,13 @@ namespace StarStage.Views
         private static Brush Frozen(byte r, byte g, byte b)
         {
             var br = new SolidColorBrush(Color.FromRgb(r, g, b));
+            br.Freeze();
+            return br;
+        }
+
+        private static Brush Frozen(byte r, byte g, byte b, byte a)
+        {
+            var br = new SolidColorBrush(Color.FromArgb(a, r, g, b));
             br.Freeze();
             return br;
         }
